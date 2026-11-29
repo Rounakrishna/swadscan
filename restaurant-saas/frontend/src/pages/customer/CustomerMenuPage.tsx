@@ -1,0 +1,1021 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Flame,
+  Minus,
+  Plus,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  Utensils,
+  X,
+} from "lucide-react";
+import { useCart } from "../../contexts/CartContext";
+import { useToast } from "../../contexts/ToastContext";
+import { useOrderSocket } from "../../hooks/useOrderSocket";
+import { ApiError, apiRequest, generateIdempotencyKey } from "../../lib/api";
+import { formatDateTime, formatMoney } from "../../lib/format";
+import { Badge, Modal, OrderStatusBadge, SkeletonList, ThemeToggle } from "../../components/ui/Primitives";
+import type { AddonGroup, AddonOption, MenuItem, Order, OrderStatus, PublicMenuResponse } from "../../types";
+
+const TRACKER_STEPS: OrderStatus[] = ["PENDING", "CONFIRMED", "PREPARING", "READY", "SERVED"];
+
+export default function CustomerMenuPage() {
+  const { qrToken = "" } = useParams<{ qrToken: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeOrderToken = searchParams.get("order") || "";
+
+  const { lines, totalItems, estimatedSubtotal, setQrScope, addLine, updateQuantity, removeLine, clearCart } =
+    useCart();
+  const { showToast } = useToast();
+
+  const [menuData, setMenuData] = useState<PublicMenuResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [dietFilter, setDietFilter] = useState<"ALL" | "VEG" | "VEGAN" | "GF" | "SPICY">("ALL");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL");
+
+  // Dish customization modal state
+  const [activeDish, setActiveDish] = useState<MenuItem | null>(null);
+  const [selectedOptionIds, setSelectedOptionIds] = useState<Record<string, string[]>>({});
+  const [dishQty, setDishQty] = useState(1);
+  const [dishNotes, setDishNotes] = useState("");
+
+  // Cart drawer & checkout state
+  const [cartOpen, setCartOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [orderInstructions, setOrderInstructions] = useState("");
+  const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
+  const [placingOrder, setPlacingOrder] = useState(false);
+
+  // Live order tracker state
+  const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
+  const [trackingLoading, setTrackingLoading] = useState(false);
+
+  useEffect(() => {
+    if (qrToken) setQrScope(qrToken);
+  }, [qrToken, setQrScope]);
+
+  const fetchMenu = useCallback(async () => {
+    if (!qrToken) return;
+    setLoading(true);
+    setLoadError("");
+    try {
+      const data = await apiRequest<PublicMenuResponse>(`/public/menu/${encodeURIComponent(qrToken)}/`, {
+        skipAuth: true,
+        skipTenantHeader: true,
+      });
+      setMenuData(data);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : "Failed to load menu.");
+    } finally {
+      setLoading(false);
+    }
+  }, [qrToken]);
+
+  useEffect(() => {
+    fetchMenu();
+  }, [fetchMenu]);
+
+  const fetchTrackedOrder = useCallback(async (token: string) => {
+    if (!token) return;
+    setTrackingLoading(true);
+    try {
+      const data = await apiRequest<Order>(`/public/orders/${encodeURIComponent(token)}/`, {
+        skipAuth: true,
+        skipTenantHeader: true,
+      });
+      setTrackedOrder(data);
+    } catch {
+      // Keep previous state on transient network error
+    } finally {
+      setTrackingLoading(false);
+    }
+  }, []);
+
+  useOrderSocket({
+    path: activeOrderToken ? `/public/orders/${encodeURIComponent(activeOrderToken)}/` : null,
+    requireAuth: false,
+    onOrderEvent: (_event, incoming) => {
+      setTrackedOrder(incoming);
+    },
+  });
+
+  useEffect(() => {
+    if (!activeOrderToken) {
+      setTrackedOrder(null);
+      return;
+    }
+    fetchTrackedOrder(activeOrderToken);
+    const timer = setInterval(() => fetchTrackedOrder(activeOrderToken), 15000);
+    return () => clearInterval(timer);
+  }, [activeOrderToken, fetchTrackedOrder]);
+
+  const openDishModal = (dish: MenuItem) => {
+    const initial: Record<string, string[]> = {};
+    dish.addon_groups.forEach((grp) => {
+      if (grp.is_required && grp.selection_type === "SINGLE" && grp.options.length > 0) {
+        initial[grp.id] = [grp.options[0].id];
+      } else {
+        initial[grp.id] = [];
+      }
+    });
+    setSelectedOptionIds(initial);
+    setDishQty(1);
+    setDishNotes("");
+    setActiveDish(dish);
+  };
+
+  const toggleAddonOption = (group: AddonGroup, option: AddonOption) => {
+    setSelectedOptionIds((prev) => {
+      const current = prev[group.id] || [];
+      if (group.selection_type === "SINGLE") {
+        if (current.includes(option.id) && !group.is_required) {
+          return { ...prev, [group.id]: [] };
+        }
+        return { ...prev, [group.id]: [option.id] };
+      }
+      if (current.includes(option.id)) {
+        return { ...prev, [group.id]: current.filter((id) => id !== option.id) };
+      }
+      if (current.length >= group.max_select) {
+        showToast(`Maximum ${group.max_select} option(s) allowed for ${group.name}.`, "info");
+        return prev;
+      }
+      return { ...prev, [group.id]: [...current, option.id] };
+    });
+  };
+
+  const dishModalValidationError = useMemo(() => {
+    if (!activeDish) return "";
+    for (const grp of activeDish.addon_groups) {
+      const chosen = (selectedOptionIds[grp.id] || []).length;
+      if (grp.is_required && chosen < Math.max(1, grp.min_select)) {
+        return `Please choose ${grp.name}`;
+      }
+      if (chosen < grp.min_select) {
+        return `Select at least ${grp.min_select} for ${grp.name}`;
+      }
+    }
+    return "";
+  }, [activeDish, selectedOptionIds]);
+
+  const handleConfirmAddDish = () => {
+    if (!activeDish || dishModalValidationError) return;
+    const allChosen: AddonOption[] = [];
+    activeDish.addon_groups.forEach((grp) => {
+      const ids = selectedOptionIds[grp.id] || [];
+      grp.options.forEach((opt) => {
+        if (ids.includes(opt.id)) allChosen.push(opt);
+      });
+    });
+    addLine(activeDish, allChosen, dishQty, dishNotes);
+    showToast(`Added ${dishQty}x ${activeDish.name} to cart`, "success");
+    setActiveDish(null);
+  };
+
+  const symbol = menuData?.restaurant.currency_symbol || "$";
+  const taxRate = parseFloat(menuData?.restaurant.tax_rate_percent || "0");
+  const serviceRate = parseFloat(menuData?.restaurant.service_charge_percent || "0");
+  const estTax = (estimatedSubtotal * taxRate) / 100;
+  const estService = (estimatedSubtotal * serviceRate) / 100;
+  const estTotal = estimatedSubtotal + estTax + estService;
+
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lines.length || !qrToken) return;
+    setPlacingOrder(true);
+    try {
+      const payload = {
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
+        special_instructions: orderInstructions.trim(),
+        items: lines.map((l) => ({
+          menu_item_id: l.menuItem.id,
+          quantity: l.quantity,
+          addon_option_ids: l.selectedOptions.map((o) => o.id),
+          notes: l.notes,
+        })),
+      };
+      const res = await apiRequest<{ idempotent_replay: boolean; order: Order }>(
+        `/public/menu/${encodeURIComponent(qrToken)}/orders/`,
+        {
+          method: "POST",
+          skipAuth: true,
+          skipTenantHeader: true,
+          headers: { "Idempotency-Key": idempotencyKey },
+          body: JSON.stringify(payload),
+        }
+      );
+      clearCart();
+      setCartOpen(false);
+      setIdempotencyKey(generateIdempotencyKey());
+      setTrackedOrder(res.order);
+      setSearchParams({ order: res.order.public_token });
+      showToast(`Order ${res.order.order_number} placed!`, "success");
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : "Could not place order.", "error");
+    } finally {
+      setPlacingOrder(false);
+    }
+  };
+
+  const filteredCategories = useMemo(() => {
+    if (!menuData) return [];
+    const q = search.trim().toLowerCase();
+    return menuData.categories
+      .filter((c) => selectedCategoryId === "ALL" || c.id === selectedCategoryId)
+      .map((c) => ({
+        ...c,
+        items: c.items.filter((item) => {
+          if (dietFilter === "VEG" && item.dietary_type !== "VEG" && item.dietary_type !== "VEGAN") {
+            return false;
+          }
+          if (dietFilter === "VEGAN" && item.dietary_type !== "VEGAN") return false;
+          if (dietFilter === "GF" && !item.is_gluten_free) return false;
+          if (dietFilter === "SPICY" && !item.is_spicy) return false;
+          if (q && !`${item.name} ${item.description}`.toLowerCase().includes(q)) return false;
+          return true;
+        }),
+      }))
+      .filter((c) => c.items.length > 0);
+  }, [menuData, selectedCategoryId, dietFilter, search]);
+
+  if (loading) {
+    return (
+      <div style={{ maxWidth: 820, margin: "0 auto", padding: 20 }}>
+        <SkeletonList rows={5} height={96} />
+      </div>
+    );
+  }
+
+  if (loadError || !menuData) {
+    return (
+      <div style={{ maxWidth: 520, margin: "64px auto", padding: 20 }}>
+        <div className="card" style={{ padding: 28, textAlign: "center", display: "grid", gap: 12 }}>
+          <AlertCircle size={36} style={{ color: "var(--danger)", margin: "0 auto" }} />
+          <h2>Menu Unavailable</h2>
+          <p style={{ color: "var(--text-secondary)" }}>
+            {loadError || "This table QR code could not be verified."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Live Order Tracker Screen
+  if (activeOrderToken && trackedOrder) {
+    const activeIdx = TRACKER_STEPS.indexOf(trackedOrder.status);
+    return (
+      <div style={{ minHeight: "100vh", paddingBottom: 48 }}>
+        <header
+          style={{
+            background: "var(--bg-surface)",
+            borderBottom: "1px solid var(--border-color)",
+            padding: "14px 20px",
+          }}
+        >
+          <div style={{ maxWidth: 740, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <div style={{ fontWeight: 700, fontFamily: "var(--font-display)" }}>
+                {menuData.restaurant.name}
+              </div>
+              <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
+                Table {menuData.table.table_number} · Live Order Tracker
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <ThemeToggle />
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setSearchParams({})}
+              >
+                Back to Menu
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main style={{ maxWidth: 740, margin: "24px auto", padding: "0 16px", display: "grid", gap: 18 }}>
+          <div className="card animate-in" style={{ padding: 24 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+              <div>
+                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Order Number</div>
+                <h1 className="mono" style={{ fontSize: "1.6rem" }}>{trackedOrder.order_number}</h1>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span className="pulse-dot" />
+                <OrderStatusBadge status={trackedOrder.status} />
+              </div>
+            </div>
+
+            {trackedOrder.status === "CANCELLED" ? (
+              <div
+                style={{
+                  marginTop: 18,
+                  padding: 14,
+                  borderRadius: "var(--radius-sm)",
+                  background: "var(--danger-soft)",
+                  color: "var(--danger)",
+                }}
+              >
+                <strong>Order Cancelled</strong>
+                {trackedOrder.cancellation_reason && <p>{trackedOrder.cancellation_reason}</p>}
+              </div>
+            ) : (
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8, marginTop: 22 }}>
+                {TRACKER_STEPS.map((step, idx) => {
+                  const done = activeIdx >= idx;
+                  return (
+                    <div key={step} style={{ textAlign: "center" }}>
+                      <div
+                        style={{
+                          height: 6,
+                          borderRadius: 999,
+                          background: done ? "var(--accent)" : "var(--bg-subtle)",
+                          marginBottom: 8,
+                          transition: "background 0.2s ease",
+                        }}
+                      />
+                      <span
+                        style={{
+                          fontSize: "0.72rem",
+                          fontWeight: done ? 700 : 500,
+                          color: done ? "var(--text-primary)" : "var(--text-muted)",
+                        }}
+                      >
+                        {step}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="card" style={{ padding: 22 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h2 style={{ fontSize: "1.05rem" }}>Order Summary</h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => fetchTrackedOrder(activeOrderToken)}
+                disabled={trackingLoading}
+              >
+                {trackingLoading ? "Refreshing..." : "Refresh"}
+              </button>
+            </div>
+            <div style={{ display: "grid", gap: 12 }}>
+              {trackedOrder.items.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    paddingBottom: 10,
+                    borderBottom: "1px solid var(--border-color)",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 600 }}>
+                      {item.quantity}x {item.item_name_snapshot}
+                    </div>
+                    {item.addons.length > 0 && (
+                      <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
+                        {item.addons.map((a) => `${a.addon_name_snapshot} (+${formatMoney(a.price_delta_snapshot, symbol)})`).join(", ")}
+                      </div>
+                    )}
+                    {item.notes && (
+                      <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+                        Note: {item.notes}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mono" style={{ fontWeight: 600 }}>
+                    {formatMoney(item.line_total, symbol)}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ marginTop: 14, display: "grid", gap: 6, fontSize: "0.9rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
+                <span>Subtotal</span>
+                <span className="mono">{formatMoney(trackedOrder.subtotal_amount, symbol)}</span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
+                <span>Tax ({trackedOrder.tax_rate_snapshot}%)</span>
+                <span className="mono">{formatMoney(trackedOrder.tax_amount, symbol)}</span>
+              </div>
+              {parseFloat(trackedOrder.service_charge_amount) > 0 && (
+                <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
+                  <span>Service Charge</span>
+                  <span className="mono">{formatMoney(trackedOrder.service_charge_amount, symbol)}</span>
+                </div>
+              )}
+              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.05rem", paddingTop: 8, borderTop: "1px solid var(--border-color)" }}>
+                <span>Total</span>
+                <span className="mono">{formatMoney(trackedOrder.total_amount, symbol)}</span>
+              </div>
+              <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: 4 }}>
+                Placed {formatDateTime(trackedOrder.created_at)}
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", paddingBottom: 96 }}>
+      {/* Restaurant Hero Banner */}
+      <header
+        style={{
+          background: `linear-gradient(135deg, ${menuData.restaurant.primary_color || "#ea580c"}, #1e293b)`,
+          color: "#ffffff",
+          padding: "24px 20px",
+        }}
+      >
+        <div style={{ maxWidth: 920, margin: "0 auto", display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <span
+              style={{
+                background: "rgba(255,255,255,0.18)",
+                padding: "4px 12px",
+                borderRadius: "var(--radius-full)",
+                fontSize: "0.8rem",
+                fontWeight: 600,
+              }}
+            >
+              Table {menuData.table.table_number} · {menuData.table.section}
+            </span>
+            <ThemeToggle />
+          </div>
+          <div>
+            <h1 style={{ fontSize: "clamp(1.5rem, 3vw, 2.2rem)" }}>{menuData.restaurant.name}</h1>
+            {menuData.restaurant.description && (
+              <p style={{ opacity: 0.9, fontSize: "0.92rem", marginTop: 4, maxWidth: 640 }}>
+                {menuData.restaurant.description}
+              </p>
+            )}
+          </div>
+          {!menuData.restaurant.accepting_orders && (
+            <div
+              style={{
+                background: "rgba(225, 29, 72, 0.88)",
+                padding: "8px 14px",
+                borderRadius: "var(--radius-sm)",
+                fontSize: "0.85rem",
+                fontWeight: 600,
+              }}
+            >
+              Ordering is currently paused by the restaurant. You can still browse the menu.
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Search & Filter Sticky Controls */}
+      <div
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 40,
+          background: "var(--bg-surface)",
+          borderBottom: "1px solid var(--border-color)",
+          padding: "12px 16px",
+        }}
+      >
+        <div style={{ maxWidth: 920, margin: "0 auto", display: "grid", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ position: "relative", flex: "1 1 220px" }}>
+              <Search
+                size={16}
+                style={{
+                  position: "absolute",
+                  left: 11,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  color: "var(--text-muted)",
+                }}
+              />
+              <input
+                className="input"
+                style={{ paddingLeft: 34 }}
+                placeholder="Search dishes..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {(
+                [
+                  { id: "ALL", label: "All" },
+                  { id: "VEG", label: "Veg" },
+                  { id: "VEGAN", label: "Vegan" },
+                  { id: "GF", label: "Gluten-Free" },
+                  { id: "SPICY", label: "Spicy" },
+                ] as const
+              ).map((chip) => (
+                <button
+                  key={chip.id}
+                  type="button"
+                  onClick={() => setDietFilter(chip.id)}
+                  className={`btn btn-sm ${dietFilter === chip.id ? "btn-primary" : "btn-secondary"}`}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
+            <button
+              type="button"
+              onClick={() => setSelectedCategoryId("ALL")}
+              className={`btn btn-sm ${selectedCategoryId === "ALL" ? "btn-primary" : "btn-ghost"}`}
+            >
+              All Categories
+            </button>
+            {menuData.categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategoryId(cat.id)}
+                className={`btn btn-sm ${selectedCategoryId === cat.id ? "btn-primary" : "btn-ghost"}`}
+              >
+                {cat.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Menu Grid */}
+      <main style={{ maxWidth: 920, margin: "24px auto", padding: "0 16px", display: "grid", gap: 28 }}>
+        {filteredCategories.length === 0 ? (
+          <div className="card" style={{ padding: 36, textAlign: "center" }}>
+            <Utensils size={28} style={{ color: "var(--text-muted)", marginBottom: 8 }} />
+            <h3>No dishes match your filters</h3>
+            <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+              Try clearing your search or dietary filters.
+            </p>
+          </div>
+        ) : (
+          filteredCategories.map((cat) => (
+            <section key={cat.id} style={{ display: "grid", gap: 14 }}>
+              <div>
+                <h2 style={{ fontSize: "1.25rem" }}>{cat.name}</h2>
+                {cat.description && (
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>
+                    {cat.description}
+                  </p>
+                )}
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                  gap: 14,
+                }}
+              >
+                {cat.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="card"
+                    style={{
+                      padding: 16,
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      opacity: item.is_available ? 1 : 0.65,
+                    }}
+                  >
+                    <div style={{ display: "grid", gap: 8 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                        <h3 style={{ fontSize: "1.02rem" }}>{item.name}</h3>
+                        <span className="mono" style={{ fontWeight: 700, color: "var(--accent)" }}>
+                          {formatMoney(item.price, symbol)}
+                        </span>
+                      </div>
+
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        <Badge tone={item.dietary_type === "NON_VEG" ? "danger" : "success"}>
+                          {item.dietary_type === "NON_VEG"
+                            ? "Non-Veg"
+                            : item.dietary_type === "VEGAN"
+                            ? "Vegan"
+                            : "Veg"}
+                        </Badge>
+                        {item.is_spicy && (
+                          <Badge tone="warning">
+                            <Flame size={11} /> Spicy
+                          </Badge>
+                        )}
+                        {item.is_gluten_free && (
+                          <Badge tone="info">
+                            <Sparkles size={11} /> GF
+                          </Badge>
+                        )}
+                        <Badge tone="neutral">
+                          <Clock size={11} /> {item.prep_time_minutes}m
+                        </Badge>
+                      </div>
+
+                      {item.description && (
+                        <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+                          {item.description}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      className={`btn btn-sm ${item.is_available ? "btn-primary" : "btn-secondary"}`}
+                      disabled={!item.is_available || !menuData.restaurant.accepting_orders}
+                      onClick={() => openDishModal(item)}
+                    >
+                      {!item.is_available
+                        ? "Sold Out"
+                        : item.addon_groups.length > 0
+                        ? "Customize & Add"
+                        : "Add to Cart"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))
+        )}
+      </main>
+
+      {/* Sticky Bottom Cart Bar */}
+      {totalItems > 0 && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: 16,
+            left: "50%",
+            transform: "translateX(-50%)",
+            width: "min(680px, calc(100vw - 28px))",
+            zIndex: 60,
+          }}
+        >
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            onClick={() => setCartOpen(true)}
+            style={{
+              width: "100%",
+              justifyContent: "space-between",
+              boxShadow: "var(--shadow-lg)",
+              padding: "14px 20px",
+              borderRadius: "var(--radius-md)",
+            }}
+          >
+            <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <ShoppingBag size={19} />
+              <span>
+                {totalItems} {totalItems === 1 ? "item" : "items"} in Cart
+              </span>
+            </span>
+            <span className="mono">{formatMoney(estimatedSubtotal, symbol)} · View Cart</span>
+          </button>
+        </div>
+      )}
+
+      {/* Dish Customization Modal */}
+      <Modal
+        open={Boolean(activeDish)}
+        title={activeDish ? `Customize ${activeDish.name}` : ""}
+        onClose={() => setActiveDish(null)}
+      >
+        {activeDish && (
+          <div style={{ display: "grid", gap: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
+                {activeDish.description}
+              </p>
+              <span className="mono" style={{ fontWeight: 700 }}>
+                {formatMoney(activeDish.price, symbol)}
+              </span>
+            </div>
+
+            {activeDish.addon_groups.map((grp) => {
+              const selected = selectedOptionIds[grp.id] || [];
+              return (
+                <div
+                  key={grp.id}
+                  style={{
+                    border: "1px solid var(--border-color)",
+                    borderRadius: "var(--radius-sm)",
+                    padding: 12,
+                    display: "grid",
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong>{grp.name}</strong>
+                    <Badge tone={grp.is_required ? "accent" : "neutral"}>
+                      {grp.is_required
+                        ? `Required · ${grp.selection_type === "SINGLE" ? "Pick 1" : `${grp.min_select}-${grp.max_select}`}`
+                        : `Optional · up to ${grp.max_select}`}
+                    </Badge>
+                  </div>
+
+                  {grp.options.map((opt) => {
+                    const checked = selected.includes(opt.id);
+                    return (
+                      <label
+                        key={opt.id}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          padding: "8px 10px",
+                          borderRadius: 8,
+                          background: checked ? "var(--accent-soft)" : "var(--bg-subtle)",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <input
+                            type={grp.selection_type === "SINGLE" ? "radio" : "checkbox"}
+                            name={`grp-${grp.id}`}
+                            checked={checked}
+                            onChange={() => toggleAddonOption(grp, opt)}
+                          />
+                          <span>{opt.name}</span>
+                        </span>
+                        <span className="mono" style={{ fontSize: "0.85rem" }}>
+                          +{formatMoney(opt.price_delta, symbol)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              );
+            })}
+
+            <div>
+              <label className="field-label" htmlFor="dish-notes">
+                Item Notes (optional)
+              </label>
+              <input
+                id="dish-notes"
+                className="input"
+                placeholder="No onions, extra sauce..."
+                value={dishNotes}
+                onChange={(e) => setDishNotes(e.target.value)}
+              />
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setDishQty((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
+                >
+                  <Minus size={14} />
+                </button>
+                <span className="mono" style={{ fontWeight: 700, minWidth: 24, textAlign: "center" }}>
+                  {dishQty}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setDishQty((q) => Math.min(99, q + 1))}
+                  aria-label="Increase quantity"
+                >
+                  <Plus size={14} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={Boolean(dishModalValidationError)}
+                onClick={handleConfirmAddDish}
+              >
+                {dishModalValidationError || "Add to Cart"}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Slide-Over Cart & Checkout Drawer */}
+      {cartOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Your Cart"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setCartOpen(false);
+          }}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(2, 6, 23, 0.6)",
+            display: "flex",
+            justifyContent: "flex-end",
+          }}
+        >
+          <div
+            className="animate-in"
+            style={{
+              width: "min(440px, 100vw)",
+              height: "100%",
+              background: "var(--bg-surface)",
+              padding: 22,
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+              overflowY: "auto",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h2 style={{ fontSize: "1.2rem" }}>Table {menuData.table.table_number} Order</h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setCartOpen(false)}
+                aria-label="Close cart"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {lines.length === 0 ? (
+              <p style={{ color: "var(--text-secondary)" }}>Your cart is empty.</p>
+            ) : (
+              <form onSubmit={handlePlaceOrder} style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1 }}>
+                <div style={{ display: "grid", gap: 10 }}>
+                  {lines.map((line) => (
+                    <div
+                      key={line.lineKey}
+                      style={{
+                        padding: 12,
+                        borderRadius: "var(--radius-sm)",
+                        background: "var(--bg-subtle)",
+                        display: "grid",
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <div>
+                          <div style={{ fontWeight: 600 }}>{line.menuItem.name}</div>
+                          {line.selectedOptions.length > 0 && (
+                            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)" }}>
+                              {line.selectedOptions.map((o) => o.name).join(", ")}
+                            </div>
+                          )}
+                          {line.notes && (
+                            <div style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                              Note: {line.notes}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => removeLine(line.lineKey)}
+                          aria-label={`Remove ${line.menuItem.name}`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => updateQuantity(line.lineKey, line.quantity - 1)}
+                          >
+                            <Minus size={12} />
+                          </button>
+                          <span className="mono" style={{ minWidth: 20, textAlign: "center" }}>
+                            {line.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => updateQuantity(line.lineKey, line.quantity + 1)}
+                          >
+                            <Plus size={12} />
+                          </button>
+                        </div>
+                        <span className="mono" style={{ fontWeight: 600 }}>
+                          {formatMoney(
+                            (parseFloat(line.menuItem.price) +
+                              line.selectedOptions.reduce((s, o) => s + parseFloat(o.price_delta), 0)) *
+                              line.quantity,
+                            symbol
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: "grid", gap: 10 }}>
+                  <div>
+                    <label className="field-label" htmlFor="guest-name">
+                      Your Name (optional)
+                    </label>
+                    <input
+                      id="guest-name"
+                      className="input"
+                      placeholder="Alex"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="guest-phone">
+                      Phone for order updates (optional)
+                    </label>
+                    <input
+                      id="guest-phone"
+                      className="input"
+                      placeholder="+15551234567"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="field-label" htmlFor="order-notes">
+                      Kitchen Notes (optional)
+                    </label>
+                    <textarea
+                      id="order-notes"
+                      className="textarea"
+                      rows={2}
+                      placeholder="Allergies, cutlery requests..."
+                      value={orderInstructions}
+                      onChange={(e) => setOrderInstructions(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: "auto",
+                    borderTop: "1px solid var(--border-color)",
+                    paddingTop: 14,
+                    display: "grid",
+                    gap: 6,
+                    fontSize: "0.9rem",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
+                    <span>Estimated Subtotal</span>
+                    <span className="mono">{formatMoney(estimatedSubtotal, symbol)}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
+                    <span>Estimated Tax ({taxRate}%)</span>
+                    <span className="mono">{formatMoney(estTax, symbol)}</span>
+                  </div>
+                  {serviceRate > 0 && (
+                    <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
+                      <span>Service Charge ({serviceRate}%)</span>
+                      <span className="mono">{formatMoney(estService, symbol)}</span>
+                    </div>
+                  )}
+                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.05rem", paddingTop: 6 }}>
+                    <span>Estimated Total</span>
+                    <span className="mono">{formatMoney(estTotal, symbol)}</span>
+                  </div>
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-lg"
+                    disabled={placingOrder || !menuData.restaurant.accepting_orders}
+                    style={{ marginTop: 8 }}
+                  >
+                    <CheckCircle2 size={18} />
+                    <span>{placingOrder ? "Placing Order..." : "Place Dine-In Order"}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
