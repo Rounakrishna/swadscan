@@ -31,7 +31,8 @@ describe("DinePulse Frontend Core Flows", () => {
 
   it("renders landing page with QR launcher", () => {
     renderWithProviders(<LandingPage />);
-    expect(screen.getByText(/Scan, Customize & Dispatch Kitchen Orders/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your table is now digital/i)).toBeInTheDocument();
+    expect(screen.getByText(/Scan\. Order\. Enjoy\./i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Paste table QR token/i)).toBeInTheDocument();
   });
 

@@ -155,10 +155,11 @@ export default function KitchenDisplayPage() {
               return (
                 <div
                   key={order.id}
-                  className="card animate-in"
+                  className="card card-interactive animate-in"
                   style={{
                     padding: 18,
                     borderTop: `5px solid ${borderAccent}`,
+                    background: "var(--bg-surface)",
                     display: "flex",
                     flexDirection: "column",
                     gap: 12,
@@ -166,7 +167,7 @@ export default function KitchenDisplayPage() {
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
-                      <div className="mono" style={{ fontSize: "1.2rem", fontWeight: 800 }}>
+                      <div className="mono num" style={{ fontSize: "1.35rem", fontWeight: 800, letterSpacing: "-0.02em" }}>
                         {order.order_number}
                       </div>
                       <div style={{ fontWeight: 600, color: "var(--text-secondary)", fontSize: "0.85rem" }}>

@@ -7,6 +7,7 @@ import {
   LiveStatusPill,
   Modal,
   OrderStatusBadge,
+  SegmentedControl,
   SkeletonList,
 } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
@@ -119,19 +120,12 @@ export default function LiveOrdersPage() {
     >
       <div style={{ display: "grid", gap: 18 }}>
         {/* Filter bar */}
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {STATUS_TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setStatusFilter(t.id)}
-                className={`btn btn-sm ${statusFilter === t.id ? "btn-primary" : "btn-secondary"}`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+          <SegmentedControl
+            options={STATUS_TABS}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
 
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <div style={{ position: "relative", width: 220 }}>

@@ -39,6 +39,7 @@ export default function MenuManagerPage() {
   const [itemGF, setItemGF] = useState(false);
   const [itemSpicy, setItemSpicy] = useState(false);
   const [itemPrepMins, setItemPrepMins] = useState(15);
+  const [itemImageUrl, setItemImageUrl] = useState("");
 
   // Addon editor modal
   const [addonItem, setAddonItem] = useState<MenuItem | null>(null);
@@ -127,6 +128,7 @@ export default function MenuManagerPage() {
     setItemGF(false);
     setItemSpicy(false);
     setItemPrepMins(15);
+    setItemImageUrl("");
     setItemModalOpen(true);
   };
 
@@ -140,6 +142,7 @@ export default function MenuManagerPage() {
     setItemGF(item.is_gluten_free);
     setItemSpicy(item.is_spicy);
     setItemPrepMins(item.prep_time_minutes);
+    setItemImageUrl(item.image_url || "");
     setItemModalOpen(true);
   };
 
@@ -151,6 +154,7 @@ export default function MenuManagerPage() {
         name: itemName,
         description: itemDesc,
         price: itemPrice,
+        image_url: itemImageUrl.trim(),
         dietary_type: itemDiet,
         is_gluten_free: itemGF,
         is_spicy: itemSpicy,
@@ -429,6 +433,17 @@ export default function MenuManagerPage() {
           <div>
             <label className="field-label" htmlFor="item-desc">Description</label>
             <textarea id="item-desc" className="textarea" rows={2} value={itemDesc} onChange={(e) => setItemDesc(e.target.value)} />
+          </div>
+          <div>
+            <label className="field-label" htmlFor="item-image">Dish Photo URL (optional)</label>
+            <input
+              id="item-image"
+              type="url"
+              className="input"
+              placeholder="https://images.unsplash.com/..."
+              value={itemImageUrl}
+              onChange={(e) => setItemImageUrl(e.target.value)}
+            />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
             <div>

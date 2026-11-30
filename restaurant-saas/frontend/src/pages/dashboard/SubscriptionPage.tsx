@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, CreditCard, Zap } from "lucide-react";
 import { DashboardShell } from "../../components/layout/DashboardShell";
-import { Badge, SkeletonList } from "../../components/ui/Primitives";
+import { Badge, SegmentedControl, SkeletonList } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -111,22 +111,14 @@ export default function SubscriptionPage() {
           <div style={{ display: "grid", gap: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <h2 style={{ fontSize: "1.15rem" }}>Available SaaS Plans</h2>
-              <div style={{ display: "flex", gap: 6 }}>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${cycle === "MONTHLY" ? "btn-primary" : "btn-secondary"}`}
-                  onClick={() => setCycle("MONTHLY")}
-                >
-                  Monthly Billing
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm ${cycle === "YEARLY" ? "btn-primary" : "btn-secondary"}`}
-                  onClick={() => setCycle("YEARLY")}
-                >
-                  Yearly Billing
-                </button>
-              </div>
+              <SegmentedControl
+                value={cycle}
+                onChange={setCycle}
+                options={[
+                  { id: "MONTHLY", label: "Monthly Billing" },
+                  { id: "YEARLY", label: "Yearly Billing" },
+                ]}
+              />
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>

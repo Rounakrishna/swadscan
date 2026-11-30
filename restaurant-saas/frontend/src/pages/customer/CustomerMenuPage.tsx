@@ -14,15 +14,29 @@ import {
   Utensils,
   X,
 } from "lucide-react";
+import { SwadScanIcon } from "../../components/brand/SwadScanLogo";
+import {
+  Badge,
+  Modal,
+  OrderStatusBadge,
+  SegmentedControl,
+  SkeletonList,
+  ThemeToggle,
+} from "../../components/ui/Primitives";
 import { useCart } from "../../contexts/CartContext";
 import { useToast } from "../../contexts/ToastContext";
 import { useOrderSocket } from "../../hooks/useOrderSocket";
 import { ApiError, apiRequest, generateIdempotencyKey } from "../../lib/api";
 import { formatDateTime, formatMoney } from "../../lib/format";
-import { Badge, Modal, OrderStatusBadge, SkeletonList, ThemeToggle } from "../../components/ui/Primitives";
 import type { AddonGroup, AddonOption, MenuItem, Order, OrderStatus, PublicMenuResponse } from "../../types";
 
-const TRACKER_STEPS: OrderStatus[] = ["PENDING", "CONFIRMED", "PREPARING", "READY", "SERVED"];
+const TRACKER_STEPS: Array<{ status: OrderStatus; label: string }> = [
+  { status: "PENDING", label: "Placed" },
+  { status: "CONFIRMED", label: "Confirmed" },
+  { status: "PREPARING", label: "Cooking" },
+  { status: "READY", label: "Ready" },
+  { status: "SERVED", label: "Served" },
+];
 
 export default function CustomerMenuPage() {
   const { qrToken = "" } = useParams<{ qrToken: string }>();
@@ -41,13 +55,11 @@ export default function CustomerMenuPage() {
   const [dietFilter, setDietFilter] = useState<"ALL" | "VEG" | "VEGAN" | "GF" | "SPICY">("ALL");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL");
 
-  // Dish customization modal state
   const [activeDish, setActiveDish] = useState<MenuItem | null>(null);
   const [selectedOptionIds, setSelectedOptionIds] = useState<Record<string, string[]>>({});
   const [dishQty, setDishQty] = useState(1);
   const [dishNotes, setDishNotes] = useState("");
 
-  // Cart drawer & checkout state
   const [cartOpen, setCartOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -55,7 +67,6 @@ export default function CustomerMenuPage() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => generateIdempotencyKey());
   const [placingOrder, setPlacingOrder] = useState(false);
 
-  // Live order tracker state
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
 
@@ -250,15 +261,15 @@ export default function CustomerMenuPage() {
 
   if (loading) {
     return (
-      <div style={{ maxWidth: 820, margin: "0 auto", padding: 20 }}>
-        <SkeletonList rows={5} height={96} />
+      <div style={{ maxWidth: 860, margin: "0 auto", padding: 20 }}>
+        <SkeletonList rows={5} height={100} />
       </div>
     );
   }
 
   if (loadError || !menuData) {
     return (
-      <div style={{ maxWidth: 520, margin: "64px auto", padding: 20 }}>
+      <div style={{ maxWidth: 500, margin: "64px auto", padding: 20 }}>
         <div className="card" style={{ padding: 28, textAlign: "center", display: "grid", gap: 12 }}>
           <AlertCircle size={36} style={{ color: "var(--danger)", margin: "0 auto" }} />
           <h2>Menu Unavailable</h2>
@@ -270,25 +281,31 @@ export default function CustomerMenuPage() {
     );
   }
 
-  // Live Order Tracker Screen
+  // iOS Live Order Tracker Screen
   if (activeOrderToken && trackedOrder) {
-    const activeIdx = TRACKER_STEPS.indexOf(trackedOrder.status);
+    const activeIdx = TRACKER_STEPS.findIndex((s) => s.status === trackedOrder.status);
     return (
-      <div style={{ minHeight: "100vh", paddingBottom: 48 }}>
+      <div style={{ minHeight: "100vh", paddingBottom: 48, background: "var(--bg-page)" }}>
         <header
+          className="glass-bar"
           style={{
-            background: "var(--bg-surface)",
+            position: "sticky",
+            top: 0,
+            zIndex: 40,
             borderBottom: "1px solid var(--border-color)",
-            padding: "14px 20px",
+            padding: "12px 18px",
           }}
         >
-          <div style={{ maxWidth: 740, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <div style={{ fontWeight: 700, fontFamily: "var(--font-display)" }}>
-                {menuData.restaurant.name}
-              </div>
-              <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-                Table {menuData.table.table_number} · Live Order Tracker
+          <div style={{ maxWidth: 740, margin: "0 auto", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <SwadScanIcon size={30} />
+              <div>
+                <div style={{ fontWeight: 700, fontFamily: "var(--font-display)", fontSize: "0.96rem" }}>
+                  {menuData.restaurant.name}
+                </div>
+                <div style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>
+                  Table {menuData.table.table_number} · Live Order Tracker
+                </div>
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -298,18 +315,22 @@ export default function CustomerMenuPage() {
                 className="btn btn-secondary btn-sm"
                 onClick={() => setSearchParams({})}
               >
-                Back to Menu
+                View Menu
               </button>
             </div>
           </div>
         </header>
 
-        <main style={{ maxWidth: 740, margin: "24px auto", padding: "0 16px", display: "grid", gap: 18 }}>
-          <div className="card animate-in" style={{ padding: 24 }}>
+        <main style={{ maxWidth: 740, margin: "22px auto", padding: "0 16px", display: "grid", gap: 16 }}>
+          <div className="card animate-in" style={{ padding: 22 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>Order Number</div>
-                <h1 className="mono" style={{ fontSize: "1.6rem" }}>{trackedOrder.order_number}</h1>
+                <div style={{ fontSize: "0.76rem", fontWeight: 600, color: "var(--text-muted)" }}>
+                  ORDER REFERENCE
+                </div>
+                <h1 className="mono num" style={{ fontSize: "1.75rem", marginTop: 2 }}>
+                  {trackedOrder.order_number}
+                </h1>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span className="pulse-dot" />
@@ -334,25 +355,30 @@ export default function CustomerMenuPage() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8, marginTop: 22 }}>
                 {TRACKER_STEPS.map((step, idx) => {
                   const done = activeIdx >= idx;
+                  const isCurrent = activeIdx === idx;
                   return (
-                    <div key={step} style={{ textAlign: "center" }}>
+                    <div key={step.status} style={{ textAlign: "center" }}>
                       <div
                         style={{
                           height: 6,
                           borderRadius: 999,
-                          background: done ? "var(--accent)" : "var(--bg-subtle)",
+                          background: done
+                            ? trackedOrder.status === "READY" || trackedOrder.status === "SERVED"
+                              ? "var(--success)"
+                              : "var(--accent)"
+                            : "var(--bg-subtle)",
                           marginBottom: 8,
-                          transition: "background 0.2s ease",
+                          transition: "background 0.25s ease",
                         }}
                       />
                       <span
                         style={{
-                          fontSize: "0.72rem",
-                          fontWeight: done ? 700 : 500,
+                          fontSize: "0.74rem",
+                          fontWeight: isCurrent ? 700 : done ? 600 : 500,
                           color: done ? "var(--text-primary)" : "var(--text-muted)",
                         }}
                       >
-                        {step}
+                        {step.label}
                       </span>
                     </div>
                   );
@@ -391,7 +417,9 @@ export default function CustomerMenuPage() {
                     </div>
                     {item.addons.length > 0 && (
                       <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-                        {item.addons.map((a) => `${a.addon_name_snapshot} (+${formatMoney(a.price_delta_snapshot, symbol)})`).join(", ")}
+                        {item.addons
+                          .map((a) => `${a.addon_name_snapshot} (+${formatMoney(a.price_delta_snapshot, symbol)})`)
+                          .join(", ")}
                       </div>
                     )}
                     {item.notes && (
@@ -400,7 +428,7 @@ export default function CustomerMenuPage() {
                       </div>
                     )}
                   </div>
-                  <div className="mono" style={{ fontWeight: 600 }}>
+                  <div className="mono num" style={{ fontWeight: 600 }}>
                     {formatMoney(item.line_total, symbol)}
                   </div>
                 </div>
@@ -409,21 +437,30 @@ export default function CustomerMenuPage() {
             <div style={{ marginTop: 14, display: "grid", gap: 6, fontSize: "0.9rem" }}>
               <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
                 <span>Subtotal</span>
-                <span className="mono">{formatMoney(trackedOrder.subtotal_amount, symbol)}</span>
+                <span className="mono num">{formatMoney(trackedOrder.subtotal_amount, symbol)}</span>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
                 <span>Tax ({trackedOrder.tax_rate_snapshot}%)</span>
-                <span className="mono">{formatMoney(trackedOrder.tax_amount, symbol)}</span>
+                <span className="mono num">{formatMoney(trackedOrder.tax_amount, symbol)}</span>
               </div>
               {parseFloat(trackedOrder.service_charge_amount) > 0 && (
                 <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
                   <span>Service Charge</span>
-                  <span className="mono">{formatMoney(trackedOrder.service_charge_amount, symbol)}</span>
+                  <span className="mono num">{formatMoney(trackedOrder.service_charge_amount, symbol)}</span>
                 </div>
               )}
-              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.05rem", paddingTop: 8, borderTop: "1px solid var(--border-color)" }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontWeight: 700,
+                  fontSize: "1.08rem",
+                  paddingTop: 10,
+                  borderTop: "1px solid var(--border-color)",
+                }}
+              >
                 <span>Total</span>
-                <span className="mono">{formatMoney(trackedOrder.total_amount, symbol)}</span>
+                <span className="mono num">{formatMoney(trackedOrder.total_amount, symbol)}</span>
               </div>
               <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: 4 }}>
                 Placed {formatDateTime(trackedOrder.created_at)}
@@ -436,73 +473,118 @@ export default function CustomerMenuPage() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", paddingBottom: 96 }}>
-      {/* Restaurant Hero Banner */}
+    <div style={{ minHeight: "100vh", paddingBottom: 108, background: "var(--bg-page)" }}>
+      {/* iOS Sticky Top Bar */}
       <header
-        style={{
-          background: `linear-gradient(135deg, ${menuData.restaurant.primary_color || "#ea580c"}, #1e293b)`,
-          color: "#ffffff",
-          padding: "24px 20px",
-        }}
-      >
-        <div style={{ maxWidth: 920, margin: "0 auto", display: "grid", gap: 12 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-            <span
-              style={{
-                background: "rgba(255,255,255,0.18)",
-                padding: "4px 12px",
-                borderRadius: "var(--radius-full)",
-                fontSize: "0.8rem",
-                fontWeight: 600,
-              }}
-            >
-              Table {menuData.table.table_number} · {menuData.table.section}
-            </span>
-            <ThemeToggle />
-          </div>
-          <div>
-            <h1 style={{ fontSize: "clamp(1.5rem, 3vw, 2.2rem)" }}>{menuData.restaurant.name}</h1>
-            {menuData.restaurant.description && (
-              <p style={{ opacity: 0.9, fontSize: "0.92rem", marginTop: 4, maxWidth: 640 }}>
-                {menuData.restaurant.description}
-              </p>
-            )}
-          </div>
-          {!menuData.restaurant.accepting_orders && (
-            <div
-              style={{
-                background: "rgba(225, 29, 72, 0.88)",
-                padding: "8px 14px",
-                borderRadius: "var(--radius-sm)",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-              }}
-            >
-              Ordering is currently paused by the restaurant. You can still browse the menu.
-            </div>
-          )}
-        </div>
-      </header>
-
-      {/* Search & Filter Sticky Controls */}
-      <div
+        className="glass-bar"
         style={{
           position: "sticky",
           top: 0,
-          zIndex: 40,
-          background: "var(--bg-surface)",
+          zIndex: 45,
           borderBottom: "1px solid var(--border-color)",
-          padding: "12px 16px",
+          padding: "10px 16px",
         }}
       >
-        <div style={{ maxWidth: 920, margin: "0 auto", display: "grid", gap: 10 }}>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <div
+          style={{
+            maxWidth: 960,
+            margin: "0 auto",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+            <SwadScanIcon size={30} />
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontWeight: 700,
+                  fontFamily: "var(--font-display)",
+                  fontSize: "0.98rem",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}
+              >
+                {menuData.restaurant.name}
+              </div>
+              <div style={{ fontSize: "0.74rem", color: "var(--text-muted)" }}>
+                Table {menuData.table.table_number} · {menuData.table.section}
+              </div>
+            </div>
+          </div>
+          <ThemeToggle />
+        </div>
+      </header>
+
+      {/* Warm Editorial Venue Banner */}
+      <section style={{ maxWidth: 960, margin: "18px auto 0", padding: "0 16px" }}>
+        <div
+          className="animate-in"
+          style={{
+            background: "linear-gradient(135deg, #151515 0%, #222222 100%)",
+            color: "#FFFFFF",
+            borderRadius: 20,
+            padding: "24px 22px",
+            border: "1px solid rgba(255,255,255,0.08)",
+            boxShadow: "var(--shadow-md)",
+            display: "grid",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "4px 11px",
+                borderRadius: "var(--radius-full)",
+                background: "rgba(245, 166, 35, 0.16)",
+                color: "#F5A623",
+                fontSize: "0.76rem",
+                fontWeight: 700,
+              }}
+            >
+              Table {menuData.table.table_number} · Scan. Order. Enjoy.
+            </span>
+            <Badge tone={menuData.restaurant.accepting_orders ? "success" : "danger"}>
+              {menuData.restaurant.accepting_orders ? "Accepting Orders" : "Paused"}
+            </Badge>
+          </div>
+          <h1 style={{ fontSize: "clamp(1.45rem, 3.2vw, 2.05rem)", color: "#FFFFFF" }}>
+            {menuData.restaurant.name}
+          </h1>
+          {menuData.restaurant.description && (
+            <p style={{ color: "#C7C7CC", fontSize: "0.9rem", maxWidth: 620 }}>
+              {menuData.restaurant.description}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Frosted Sticky Search, Dietary Segmented Control & Category Rail */}
+      <div
+        className="glass-bar"
+        style={{
+          position: "sticky",
+          top: 56,
+          zIndex: 40,
+          borderBottom: "1px solid var(--border-color)",
+          padding: "12px 16px",
+          marginTop: 14,
+        }}
+      >
+        <div style={{ maxWidth: 960, margin: "0 auto", display: "grid", gap: 10 }}>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
             <div style={{ position: "relative", flex: "1 1 220px" }}>
               <Search
-                size={16}
+                size={15}
                 style={{
                   position: "absolute",
-                  left: 11,
+                  left: 12,
                   top: "50%",
                   transform: "translateY(-50%)",
                   color: "var(--text-muted)",
@@ -510,40 +592,32 @@ export default function CustomerMenuPage() {
               />
               <input
                 className="input"
-                style={{ paddingLeft: 34 }}
+                style={{ paddingLeft: 36, borderRadius: 12 }}
                 placeholder="Search dishes..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
 
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              {(
-                [
-                  { id: "ALL", label: "All" },
-                  { id: "VEG", label: "Veg" },
-                  { id: "VEGAN", label: "Vegan" },
-                  { id: "GF", label: "Gluten-Free" },
-                  { id: "SPICY", label: "Spicy" },
-                ] as const
-              ).map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  onClick={() => setDietFilter(chip.id)}
-                  className={`btn btn-sm ${dietFilter === chip.id ? "btn-primary" : "btn-secondary"}`}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              value={dietFilter}
+              onChange={setDietFilter}
+              options={[
+                { id: "ALL", label: "All" },
+                { id: "VEG", label: "Veg" },
+                { id: "VEGAN", label: "Vegan" },
+                { id: "GF", label: "GF" },
+                { id: "SPICY", label: "Spicy" },
+              ]}
+            />
           </div>
 
-          <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
+          <div className="scroll-rail">
             <button
               type="button"
               onClick={() => setSelectedCategoryId("ALL")}
-              className={`btn btn-sm ${selectedCategoryId === "ALL" ? "btn-primary" : "btn-ghost"}`}
+              className={`btn btn-sm ${selectedCategoryId === "ALL" ? "btn-primary" : "btn-secondary"}`}
+              style={{ borderRadius: "var(--radius-full)" }}
             >
               All Categories
             </button>
@@ -552,7 +626,8 @@ export default function CustomerMenuPage() {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategoryId(cat.id)}
-                className={`btn btn-sm ${selectedCategoryId === cat.id ? "btn-primary" : "btn-ghost"}`}
+                className={`btn btn-sm ${selectedCategoryId === cat.id ? "btn-primary" : "btn-secondary"}`}
+                style={{ borderRadius: "var(--radius-full)" }}
               >
                 {cat.name}
               </button>
@@ -562,9 +637,9 @@ export default function CustomerMenuPage() {
       </div>
 
       {/* Menu Grid */}
-      <main style={{ maxWidth: 920, margin: "24px auto", padding: "0 16px", display: "grid", gap: 28 }}>
+      <main style={{ maxWidth: 960, margin: "22px auto", padding: "0 16px", display: "grid", gap: 28 }}>
         {filteredCategories.length === 0 ? (
-          <div className="card" style={{ padding: 36, textAlign: "center" }}>
+          <div className="card" style={{ padding: 40, textAlign: "center" }}>
             <Utensils size={28} style={{ color: "var(--text-muted)", marginBottom: 8 }} />
             <h3>No dishes match your filters</h3>
             <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
@@ -575,9 +650,9 @@ export default function CustomerMenuPage() {
           filteredCategories.map((cat) => (
             <section key={cat.id} style={{ display: "grid", gap: 14 }}>
               <div>
-                <h2 style={{ fontSize: "1.25rem" }}>{cat.name}</h2>
+                <h2 style={{ fontSize: "1.28rem" }}>{cat.name}</h2>
                 {cat.description && (
-                  <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem" }}>
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.875rem", marginTop: 2 }}>
                     {cat.description}
                   </p>
                 )}
@@ -593,66 +668,96 @@ export default function CustomerMenuPage() {
                 {cat.items.map((item) => (
                   <div
                     key={item.id}
-                    className="card"
+                    className="card card-interactive"
                     style={{
-                      padding: 16,
+                      overflow: "hidden",
                       display: "flex",
                       flexDirection: "column",
-                      justifyContent: "space-between",
-                      gap: 12,
                       opacity: item.is_available ? 1 : 0.65,
                     }}
                   >
-                    <div style={{ display: "grid", gap: 8 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-                        <h3 style={{ fontSize: "1.02rem" }}>{item.name}</h3>
-                        <span className="mono" style={{ fontWeight: 700, color: "var(--accent)" }}>
-                          {formatMoney(item.price, symbol)}
-                        </span>
+                    {item.image_url && (
+                      <div style={{ height: 148, width: "100%", overflow: "hidden", background: "var(--bg-subtle)" }}>
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                        />
                       </div>
+                    )}
 
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        <Badge tone={item.dietary_type === "NON_VEG" ? "danger" : "success"}>
-                          {item.dietary_type === "NON_VEG"
-                            ? "Non-Veg"
-                            : item.dietary_type === "VEGAN"
-                            ? "Vegan"
-                            : "Veg"}
-                        </Badge>
-                        {item.is_spicy && (
-                          <Badge tone="warning">
-                            <Flame size={11} /> Spicy
-                          </Badge>
-                        )}
-                        {item.is_gluten_free && (
-                          <Badge tone="info">
-                            <Sparkles size={11} /> GF
-                          </Badge>
-                        )}
-                        <Badge tone="neutral">
-                          <Clock size={11} /> {item.prep_time_minutes}m
-                        </Badge>
-                      </div>
-
-                      {item.description && (
-                        <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-                          {item.description}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${item.is_available ? "btn-primary" : "btn-secondary"}`}
-                      disabled={!item.is_available || !menuData.restaurant.accepting_orders}
-                      onClick={() => openDishModal(item)}
+                    <div
+                      style={{
+                        padding: 16,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        gap: 12,
+                        flex: 1,
+                      }}
                     >
-                      {!item.is_available
-                        ? "Sold Out"
-                        : item.addon_groups.length > 0
-                        ? "Customize & Add"
-                        : "Add to Cart"}
-                    </button>
+                      <div style={{ display: "grid", gap: 8 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                          <h3 style={{ fontSize: "1.04rem", lineHeight: 1.3 }}>{item.name}</h3>
+                          <span
+                            className="mono num"
+                            style={{
+                              fontWeight: 700,
+                              color: "var(--text-primary)",
+                              background: "var(--bg-subtle)",
+                              padding: "3px 8px",
+                              borderRadius: 8,
+                              fontSize: "0.88rem",
+                            }}
+                          >
+                            {formatMoney(item.price, symbol)}
+                          </span>
+                        </div>
+
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                          <Badge tone={item.dietary_type === "NON_VEG" ? "danger" : "success"}>
+                            {item.dietary_type === "NON_VEG"
+                              ? "Non-Veg"
+                              : item.dietary_type === "VEGAN"
+                              ? "Vegan"
+                              : "Veg"}
+                          </Badge>
+                          {item.is_spicy && (
+                            <Badge tone="warning">
+                              <Flame size={11} /> Spicy
+                            </Badge>
+                          )}
+                          {item.is_gluten_free && (
+                            <Badge tone="info">
+                              <Sparkles size={11} /> GF
+                            </Badge>
+                          )}
+                          <Badge tone="neutral">
+                            <Clock size={11} /> {item.prep_time_minutes}m
+                          </Badge>
+                        </div>
+
+                        {item.description && (
+                          <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", lineHeight: 1.48 }}>
+                            {item.description}
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${item.is_available ? "btn-primary" : "btn-secondary"}`}
+                        style={{ minHeight: 40, borderRadius: 11 }}
+                        disabled={!item.is_available || !menuData.restaurant.accepting_orders}
+                        onClick={() => openDishModal(item)}
+                      >
+                        {!item.is_available
+                          ? "Sold Out"
+                          : item.addon_groups.length > 0
+                          ? "Customize & Add"
+                          : "Add to Cart"}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -661,15 +766,15 @@ export default function CustomerMenuPage() {
         )}
       </main>
 
-      {/* Sticky Bottom Cart Bar */}
+      {/* Floating iOS Cart Pill */}
       {totalItems > 0 && (
         <div
           style={{
             position: "fixed",
-            bottom: 16,
+            bottom: 18,
             left: "50%",
             transform: "translateX(-50%)",
-            width: "min(680px, calc(100vw - 28px))",
+            width: "min(640px, calc(100vw - 28px))",
             zIndex: 60,
           }}
         >
@@ -680,9 +785,9 @@ export default function CustomerMenuPage() {
             style={{
               width: "100%",
               justifyContent: "space-between",
-              boxShadow: "var(--shadow-lg)",
+              boxShadow: "0 20px 44px -8px rgba(21, 21, 21, 0.35)",
               padding: "14px 20px",
-              borderRadius: "var(--radius-md)",
+              borderRadius: 16,
             }}
           >
             <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -691,12 +796,12 @@ export default function CustomerMenuPage() {
                 {totalItems} {totalItems === 1 ? "item" : "items"} in Cart
               </span>
             </span>
-            <span className="mono">{formatMoney(estimatedSubtotal, symbol)} · View Cart</span>
+            <span className="mono num">{formatMoney(estimatedSubtotal, symbol)} · View Cart</span>
           </button>
         </div>
       )}
 
-      {/* Dish Customization Modal */}
+      {/* iOS Bottom Sheet Dish Customizer */}
       <Modal
         open={Boolean(activeDish)}
         title={activeDish ? `Customize ${activeDish.name}` : ""}
@@ -704,11 +809,11 @@ export default function CustomerMenuPage() {
       >
         {activeDish && (
           <div style={{ display: "grid", gap: 16 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
               <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
                 {activeDish.description}
               </p>
-              <span className="mono" style={{ fontWeight: 700 }}>
+              <span className="mono num" style={{ fontWeight: 700, fontSize: "1rem" }}>
                 {formatMoney(activeDish.price, symbol)}
               </span>
             </div>
@@ -720,10 +825,11 @@ export default function CustomerMenuPage() {
                   key={grp.id}
                   style={{
                     border: "1px solid var(--border-color)",
-                    borderRadius: "var(--radius-sm)",
+                    borderRadius: 12,
                     padding: 12,
                     display: "grid",
                     gap: 8,
+                    background: "var(--bg-subtle)",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -744,13 +850,15 @@ export default function CustomerMenuPage() {
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "center",
-                          padding: "8px 10px",
-                          borderRadius: 8,
-                          background: checked ? "var(--accent-soft)" : "var(--bg-subtle)",
+                          minHeight: 46,
+                          padding: "8px 12px",
+                          borderRadius: 10,
+                          background: checked ? "var(--accent-soft)" : "var(--bg-surface)",
+                          border: checked ? "1px solid var(--accent)" : "1px solid var(--border-color)",
                           cursor: "pointer",
                         }}
                       >
-                        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: checked ? 600 : 500 }}>
                           <input
                             type={grp.selection_type === "SINGLE" ? "radio" : "checkbox"}
                             name={`grp-${grp.id}`}
@@ -759,7 +867,7 @@ export default function CustomerMenuPage() {
                           />
                           <span>{opt.name}</span>
                         </span>
-                        <span className="mono" style={{ fontSize: "0.85rem" }}>
+                        <span className="mono num" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
                           +{formatMoney(opt.price_delta, symbol)}
                         </span>
                       </label>
@@ -787,17 +895,19 @@ export default function CustomerMenuPage() {
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
+                  style={{ width: 38, height: 38, padding: 0 }}
                   onClick={() => setDishQty((q) => Math.max(1, q - 1))}
                   aria-label="Decrease quantity"
                 >
                   <Minus size={14} />
                 </button>
-                <span className="mono" style={{ fontWeight: 700, minWidth: 24, textAlign: "center" }}>
+                <span className="mono num" style={{ fontWeight: 700, minWidth: 26, textAlign: "center" }}>
                   {dishQty}
                 </span>
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
+                  style={{ width: 38, height: 38, padding: 0 }}
                   onClick={() => setDishQty((q) => Math.min(99, q + 1))}
                   aria-label="Increase quantity"
                 >
@@ -807,9 +917,10 @@ export default function CustomerMenuPage() {
 
               <button
                 type="button"
-                className="btn btn-primary"
+                className="btn btn-primary btn-lg"
                 disabled={Boolean(dishModalValidationError)}
                 onClick={handleConfirmAddDish}
+                style={{ flex: 1 }}
               >
                 {dishModalValidationError || "Add to Cart"}
               </button>
@@ -818,7 +929,7 @@ export default function CustomerMenuPage() {
         )}
       </Modal>
 
-      {/* Slide-Over Cart & Checkout Drawer */}
+      {/* iOS Slide-Over Cart Drawer */}
       {cartOpen && (
         <div
           role="dialog"
@@ -831,7 +942,8 @@ export default function CustomerMenuPage() {
             position: "fixed",
             inset: 0,
             zIndex: 1000,
-            background: "rgba(2, 6, 23, 0.6)",
+            background: "rgba(15, 15, 16, 0.58)",
+            backdropFilter: "blur(10px)",
             display: "flex",
             justifyContent: "flex-end",
           }}
@@ -847,15 +959,22 @@ export default function CustomerMenuPage() {
               flexDirection: "column",
               gap: 16,
               overflowY: "auto",
+              boxShadow: "var(--shadow-lg)",
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2 style={{ fontSize: "1.2rem" }}>Table {menuData.table.table_number} Order</h2>
+              <div>
+                <h2 style={{ fontSize: "1.2rem" }}>Table {menuData.table.table_number} Order</h2>
+                <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+                  Sent straight to {menuData.restaurant.name} kitchen
+                </div>
+              </div>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => setCartOpen(false)}
                 aria-label="Close cart"
+                style={{ borderRadius: "var(--radius-full)", width: 32, height: 32, padding: 0 }}
               >
                 <X size={18} />
               </button>
@@ -871,8 +990,9 @@ export default function CustomerMenuPage() {
                       key={line.lineKey}
                       style={{
                         padding: 12,
-                        borderRadius: "var(--radius-sm)",
+                        borderRadius: 12,
                         background: "var(--bg-subtle)",
+                        border: "1px solid var(--border-color)",
                         display: "grid",
                         gap: 8,
                       }}
@@ -905,22 +1025,24 @@ export default function CustomerMenuPage() {
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
+                            style={{ width: 32, height: 32, padding: 0 }}
                             onClick={() => updateQuantity(line.lineKey, line.quantity - 1)}
                           >
                             <Minus size={12} />
                           </button>
-                          <span className="mono" style={{ minWidth: 20, textAlign: "center" }}>
+                          <span className="mono num" style={{ minWidth: 22, textAlign: "center", fontWeight: 600 }}>
                             {line.quantity}
                           </span>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
+                            style={{ width: 32, height: 32, padding: 0 }}
                             onClick={() => updateQuantity(line.lineKey, line.quantity + 1)}
                           >
                             <Plus size={12} />
                           </button>
                         </div>
-                        <span className="mono" style={{ fontWeight: 600 }}>
+                        <span className="mono num" style={{ fontWeight: 700 }}>
                           {formatMoney(
                             (parseFloat(line.menuItem.price) +
                               line.selectedOptions.reduce((s, o) => s + parseFloat(o.price_delta), 0)) *
@@ -985,21 +1107,21 @@ export default function CustomerMenuPage() {
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
                     <span>Estimated Subtotal</span>
-                    <span className="mono">{formatMoney(estimatedSubtotal, symbol)}</span>
+                    <span className="mono num">{formatMoney(estimatedSubtotal, symbol)}</span>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
                     <span>Estimated Tax ({taxRate}%)</span>
-                    <span className="mono">{formatMoney(estTax, symbol)}</span>
+                    <span className="mono num">{formatMoney(estTax, symbol)}</span>
                   </div>
                   {serviceRate > 0 && (
                     <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-secondary)" }}>
                       <span>Service Charge ({serviceRate}%)</span>
-                      <span className="mono">{formatMoney(estService, symbol)}</span>
+                      <span className="mono num">{formatMoney(estService, symbol)}</span>
                     </div>
                   )}
-                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.05rem", paddingTop: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, fontSize: "1.08rem", paddingTop: 6 }}>
                     <span>Estimated Total</span>
-                    <span className="mono">{formatMoney(estTotal, symbol)}</span>
+                    <span className="mono num">{formatMoney(estTotal, symbol)}</span>
                   </div>
                   <button
                     type="submit"

@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { SwadScanLogo } from "../brand/SwadScanLogo";
 import { Badge, ThemeToggle } from "../ui/Primitives";
 import type { StaffRole } from "../../types";
 
@@ -25,6 +26,7 @@ interface NavItem {
   label: string;
   icon: React.ReactNode;
   roles?: StaffRole[];
+  group: "Operations" | "Menu & Floor" | "Workspace";
 }
 
 export function DashboardShell({
@@ -50,96 +52,123 @@ export function DashboardShell({
     {
       to: "/dashboard/overview",
       label: "Overview",
-      icon: <BarChart3 size={18} />,
+      icon: <BarChart3 size={17} strokeWidth={1.75} />,
       roles: ["OWNER", "MANAGER"],
+      group: "Operations",
     },
-    { to: "/dashboard/orders", label: "Live Orders", icon: <ClipboardList size={18} /> },
-    { to: "/dashboard/kds", label: "Kitchen Display", icon: <ChefHat size={18} /> },
-    { to: "/dashboard/menu", label: "Menu & Addons", icon: <UtensilsCrossed size={18} /> },
-    { to: "/dashboard/tables", label: "Tables & QR", icon: <QrCode size={18} /> },
+    {
+      to: "/dashboard/orders",
+      label: "Live Orders",
+      icon: <ClipboardList size={17} strokeWidth={1.75} />,
+      group: "Operations",
+    },
+    {
+      to: "/dashboard/kds",
+      label: "Kitchen Display",
+      icon: <ChefHat size={17} strokeWidth={1.75} />,
+      group: "Operations",
+    },
+    {
+      to: "/dashboard/menu",
+      label: "Menu & Addons",
+      icon: <UtensilsCrossed size={17} strokeWidth={1.75} />,
+      group: "Menu & Floor",
+    },
+    {
+      to: "/dashboard/tables",
+      label: "Tables & QR",
+      icon: <QrCode size={17} strokeWidth={1.75} />,
+      group: "Menu & Floor",
+    },
     {
       to: "/dashboard/staff",
       label: "Staff & Roles",
-      icon: <Users size={18} />,
+      icon: <Users size={17} strokeWidth={1.75} />,
       roles: ["OWNER", "MANAGER"],
+      group: "Workspace",
     },
     {
       to: "/dashboard/notifications",
       label: "Notifications",
-      icon: <Bell size={18} />,
+      icon: <Bell size={17} strokeWidth={1.75} />,
       roles: ["OWNER", "MANAGER"],
+      group: "Workspace",
     },
     {
       to: "/dashboard/subscription",
       label: "Subscription",
-      icon: <CreditCard size={18} />,
+      icon: <CreditCard size={17} strokeWidth={1.75} />,
       roles: ["OWNER", "MANAGER"],
+      group: "Workspace",
     },
     {
       to: "/dashboard/audit",
       label: "Audit Logs",
-      icon: <FileText size={18} />,
+      icon: <FileText size={17} strokeWidth={1.75} />,
       roles: ["OWNER", "MANAGER"],
+      group: "Workspace",
     },
-    { to: "/dashboard/settings", label: "Settings", icon: <Settings size={18} /> },
+    {
+      to: "/dashboard/settings",
+      label: "Settings",
+      icon: <Settings size={17} strokeWidth={1.75} />,
+      group: "Workspace",
+    },
   ];
 
   const allNav = [...baseNav, ...extraNavItems].filter(
     (item) => !item.roles || (role && item.roles.includes(role))
   );
 
+  const groups: Array<"Operations" | "Menu & Floor" | "Workspace"> = [
+    "Operations",
+    "Menu & Floor",
+    "Workspace",
+  ];
+
   const handleLogout = async () => {
     await logout();
     navigate("/login");
   };
 
+  const initials = (user?.full_name || "U")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join("");
+
   const sidebarContent = (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: 16, gap: 16 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <div
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
-              background: "var(--accent)",
-              color: "#fff",
-              display: "grid",
-              placeItems: "center",
-              fontWeight: 800,
-              fontFamily: "var(--font-display)",
-            }}
-          >
-            D
-          </div>
-          <div>
-            <div style={{ fontWeight: 700, fontSize: "0.95rem", fontFamily: "var(--font-display)" }}>
-              DinePulse
-            </div>
-            <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-              Restaurant Suite
-            </div>
-          </div>
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", padding: "18px 14px", gap: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px" }}>
+        <SwadScanLogo size="sm" />
         <button
           type="button"
           className="btn btn-ghost btn-sm mobile-only-close"
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
-          style={{ display: "none" }}
+          style={{ display: "none", borderRadius: "var(--radius-full)" }}
         >
-          <X size={18} />
+          <X size={17} />
         </button>
       </div>
 
       {user && user.memberships.length > 0 && (
-        <div>
-          <label className="field-label" htmlFor="tenant-switcher">
+        <div
+          style={{
+            padding: 10,
+            borderRadius: 12,
+            background: "var(--bg-subtle)",
+            border: "1px solid var(--border-color)",
+          }}
+        >
+          <label className="field-label" htmlFor="tenant-switcher" style={{ fontSize: "0.7rem", marginBottom: 4 }}>
             Active Restaurant
           </label>
           <select
             id="tenant-switcher"
             className="select"
+            style={{ minHeight: 34, padding: "4px 8px", fontSize: "0.84rem" }}
             value={activeRestaurantId || ""}
             onChange={(e) => switchRestaurant(e.target.value)}
           >
@@ -152,50 +181,70 @@ export function DashboardShell({
         </div>
       )}
 
-      <nav style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
-        {allNav.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            onClick={() => setMobileOpen(false)}
-            style={({ isActive }) => ({
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "9px 12px",
-              borderRadius: "var(--radius-sm)",
-              fontSize: "0.875rem",
-              fontWeight: isActive ? 600 : 500,
-              background: isActive ? "var(--accent-soft)" : "transparent",
-              color: isActive ? "var(--accent-text)" : "var(--text-secondary)",
-              transition: "all 0.12s ease",
-            })}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
+      <nav style={{ display: "flex", flexDirection: "column", gap: 16, flex: 1, overflowY: "auto" }}>
+        {groups.map((grp) => {
+          const items = allNav.filter((i) => i.group === grp);
+          if (!items.length) return null;
+          return (
+            <div key={grp} style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+              <div
+                style={{
+                  fontSize: "0.7rem",
+                  fontWeight: 700,
+                  color: "var(--text-muted)",
+                  padding: "0 10px 4px",
+                  letterSpacing: "0.03em",
+                }}
+              >
+                {grp}
+              </div>
+              {items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  style={({ isActive }) => ({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    padding: "8px 11px",
+                    borderRadius: 10,
+                    fontSize: "0.875rem",
+                    fontWeight: isActive ? 600 : 500,
+                    background: isActive ? "var(--accent-soft)" : "transparent",
+                    color: isActive ? "var(--accent-text)" : "var(--text-secondary)",
+                    transition: "all 0.14s ease",
+                  })}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
 
         {user?.is_platform_admin && (
-          <NavLink
-            to="/admin-console"
-            onClick={() => setMobileOpen(false)}
-            style={({ isActive }) => ({
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "9px 12px",
-              marginTop: 8,
-              borderRadius: "var(--radius-sm)",
-              fontSize: "0.875rem",
-              fontWeight: 600,
-              background: isActive ? "var(--info-soft)" : "var(--bg-subtle)",
-              color: "var(--info)",
-            })}
-          >
-            <ShieldCheck size={18} />
-            <span>SaaS Super Admin</span>
-          </NavLink>
+          <div style={{ paddingTop: 4, borderTop: "1px solid var(--border-color)" }}>
+            <NavLink
+              to="/admin-console"
+              onClick={() => setMobileOpen(false)}
+              style={({ isActive }) => ({
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "9px 11px",
+                borderRadius: 10,
+                fontSize: "0.875rem",
+                fontWeight: 600,
+                background: isActive ? "var(--info-soft)" : "var(--bg-subtle)",
+                color: "var(--info)",
+              })}
+            >
+              <ShieldCheck size={17} strokeWidth={1.75} />
+              <span>SaaS Super Admin</span>
+            </NavLink>
+          </div>
         )}
       </nav>
 
@@ -208,12 +257,34 @@ export function DashboardShell({
           gap: 10,
         }}
       >
-        <div style={{ fontSize: "0.8rem" }}>
-          <div style={{ fontWeight: 600 }}>{user?.full_name}</div>
-          <div style={{ color: "var(--text-muted)", fontSize: "0.75rem" }}>{user?.email}</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 4px" }}>
+          <div
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "var(--radius-full)",
+              background: "var(--accent)",
+              color: "var(--accent-ink)",
+              display: "grid",
+              placeItems: "center",
+              fontWeight: 700,
+              fontSize: "0.78rem",
+              flexShrink: 0,
+            }}
+          >
+            {initials}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, fontSize: "0.85rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {user?.full_name}
+            </div>
+            <div style={{ color: "var(--text-muted)", fontSize: "0.74rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {user?.email}
+            </div>
+          </div>
         </div>
         <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
-          <LogOut size={14} />
+          <LogOut size={14} strokeWidth={1.8} />
           <span>Sign Out</span>
         </button>
       </div>
@@ -222,20 +293,25 @@ export function DashboardShell({
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", background: "var(--bg-page)" }}>
-      {/* Desktop Sidebar */}
+      {/* macOS Vibrancy Sidebar */}
       <aside
         className="no-print desktop-sidebar"
         style={{
-          width: 260,
+          width: 262,
           flexShrink: 0,
-          background: "var(--bg-surface)",
+          background: "var(--bg-sidebar)",
+          backdropFilter: "blur(24px) saturate(180%)",
+          WebkitBackdropFilter: "blur(24px) saturate(180%)",
           borderRight: "1px solid var(--border-color)",
+          position: "sticky",
+          top: 0,
+          height: "100vh",
         }}
       >
         {sidebarContent}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Navigation Sheet */}
       {mobileOpen && (
         <div
           className="no-print"
@@ -246,13 +322,15 @@ export function DashboardShell({
             position: "fixed",
             inset: 0,
             zIndex: 900,
-            background: "rgba(2, 6, 23, 0.55)",
+            background: "rgba(15, 15, 16, 0.56)",
+            backdropFilter: "blur(8px)",
             display: "flex",
           }}
         >
           <div
+            className="animate-in"
             style={{
-              width: 270,
+              width: 280,
               background: "var(--bg-surface)",
               height: "100%",
               boxShadow: "var(--shadow-lg)",
@@ -266,11 +344,13 @@ export function DashboardShell({
       {/* Main Content */}
       <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <header
-          className="no-print"
+          className="no-print glass-bar"
           style={{
-            background: "var(--bg-surface)",
+            position: "sticky",
+            top: 0,
+            zIndex: 30,
             borderBottom: "1px solid var(--border-color)",
-            padding: "14px 24px",
+            padding: "13px 24px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -288,7 +368,7 @@ export function DashboardShell({
               <Menu size={16} />
             </button>
             <div>
-              <h1 style={{ fontSize: "1.25rem" }}>{title}</h1>
+              <h1 style={{ fontSize: "1.25rem", fontWeight: 700 }}>{title}</h1>
               {subtitle && (
                 <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>{subtitle}</p>
               )}
@@ -309,7 +389,7 @@ export function DashboardShell({
 
       <style>{`
         .mobile-menu-btn { display: none; }
-        @media (max-width: 900px) {
+        @media (max-width: 920px) {
           .desktop-sidebar { display: none !important; }
           .mobile-menu-btn { display: inline-flex !important; }
           .mobile-only-close { display: inline-flex !important; }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Building2, DollarSign, LogOut, Plus, ShieldCheck, ShoppingBag } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { Badge, Modal, SkeletonList, StatCard, ThemeToggle } from "../../components/ui/Primitives";
+import { SwadScanLogo } from "../../components/brand/SwadScanLogo";
+import { Badge, Modal, SegmentedControl, SkeletonList, StatCard, ThemeToggle } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -135,10 +136,13 @@ export default function SuperAdminConsolePage() {
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-page)" }}>
       <header
+        className="glass-bar"
         style={{
-          background: "var(--bg-surface)",
+          position: "sticky",
+          top: 0,
+          zIndex: 20,
           borderBottom: "1px solid var(--border-color)",
-          padding: "14px 24px",
+          padding: "12px 24px",
         }}
       >
         <div
@@ -152,11 +156,15 @@ export default function SuperAdminConsolePage() {
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <ShieldCheck size={24} style={{ color: "var(--info)" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <SwadScanLogo size="sm" />
+            <div style={{ width: 1, height: 24, background: "var(--border-color)" }} />
             <div>
-              <h1 style={{ fontSize: "1.2rem" }}>DinePulse SaaS Super Admin</h1>
-              <div style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>{user?.email}</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <ShieldCheck size={15} style={{ color: "var(--accent)" }} />
+                <h1 style={{ fontSize: "1.05rem" }}>SaaS Super Admin</h1>
+              </div>
+              <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>{user?.email}</div>
             </div>
           </div>
 
@@ -212,26 +220,17 @@ export default function SuperAdminConsolePage() {
           </div>
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {(
-              [
-                { id: "TENANTS", label: `Tenants (${tenants.length})` },
-                { id: "PLANS", label: `Subscription Plans (${plans.length})` },
-                { id: "NOTIFICATIONS", label: "Platform Notifications" },
-                { id: "AUDIT", label: "Platform Audit Logs" },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`btn btn-sm ${tab === t.id ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setTab(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <SegmentedControl<"TENANTS" | "PLANS" | "NOTIFICATIONS" | "AUDIT">
+            value={tab}
+            onChange={setTab}
+            options={[
+              { id: "TENANTS", label: `Tenants (${tenants.length})` },
+              { id: "PLANS", label: `Subscription Plans (${plans.length})` },
+              { id: "NOTIFICATIONS", label: "Platform Notifications" },
+              { id: "AUDIT", label: "Platform Audit Logs" },
+            ]}
+          />
 
           {tab === "TENANTS" && (
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreateOpen(true)}>

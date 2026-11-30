@@ -1,76 +1,96 @@
 :root {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --bg-page: #f8fafc;
+  /* SwadScan Brand Palette — Light (Warm Hospitality + macOS Clarity) */
+  --bg-page: #faf8f3;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-subtle: #f1f5f9;
-  --bg-hover: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --border-color: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --bg-vibrancy: rgba(250, 248, 243, 0.8);
+  --bg-sidebar: rgba(255, 255, 255, 0.78);
+  --bg-subtle: #f2efe7;
+  --bg-hover: #e7e2d6;
 
-  --accent: #ea580c;
-  --accent-hover: #c2410c;
-  --accent-soft: #fff7ed;
-  --accent-text: #9a3412;
+  --text-primary: #151515;
+  --text-secondary: #484846;
+  --text-muted: #76746e;
 
-  --success: #059669;
-  --success-soft: #ecfdf5;
+  --border-color: rgba(21, 21, 21, 0.08);
+  --border-strong: rgba(21, 21, 21, 0.16);
+
+  --accent: #f5a623;
+  --accent-hover: #e09112;
+  --accent-ink: #151515;
+  --accent-soft: rgba(245, 166, 35, 0.15);
+  --accent-text: #9e6200;
+
+  --success: #22a06b;
+  --success-soft: rgba(34, 160, 107, 0.13);
   --warning: #d97706;
-  --warning-soft: #fffbeb;
+  --warning-soft: rgba(217, 119, 6, 0.13);
   --danger: #e11d48;
-  --danger-soft: #fff1f2;
+  --danger-soft: rgba(225, 29, 72, 0.11);
   --info: #0284c7;
-  --info-soft: #f0f9ff;
+  --info-soft: rgba(2, 132, 199, 0.12);
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 8px 24px -4px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 20px 44px -8px rgba(15, 23, 42, 0.14);
+  --shadow-sm: 0 1px 2px rgba(21, 21, 21, 0.04), 0 1px 3px rgba(21, 21, 21, 0.03);
+  --shadow-md: 0 10px 30px -6px rgba(21, 21, 21, 0.08), 0 2px 8px rgba(21, 21, 21, 0.04);
+  --shadow-lg: 0 24px 56px -12px rgba(21, 21, 21, 0.18), 0 4px 16px rgba(21, 21, 21, 0.06);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
   --radius-full: 9999px;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-theme="dark"] {
-  --bg-page: #090d16;
-  --bg-surface: #111827;
-  --bg-elevated: #172033;
-  --bg-subtle: #1e293b;
-  --bg-hover: #334155;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --border-color: rgba(148, 163, 184, 0.16);
-  --border-strong: rgba(148, 163, 184, 0.28);
+  /* SwadScan Brand Palette — Deep Black & Charcoal (macOS Sequoia Pro Dark) */
+  --bg-page: #151515;
+  --bg-surface: #222222;
+  --bg-elevated: #2a2a2c;
+  --bg-vibrancy: rgba(21, 21, 21, 0.78);
+  --bg-sidebar: rgba(28, 28, 30, 0.84);
+  --bg-subtle: #2c2c2e;
+  --bg-hover: #3a3a3c;
 
-  --accent: #f97316;
-  --accent-hover: #ea580c;
-  --accent-soft: rgba(249, 115, 22, 0.15);
-  --accent-text: #fdba74;
+  --text-primary: #ffffff;
+  --text-secondary: #d1d1d6;
+  --text-muted: #8e8e93;
 
-  --success: #10b981;
-  --success-soft: rgba(16, 185, 129, 0.14);
-  --warning: #f59e0b;
-  --warning-soft: rgba(245, 158, 11, 0.14);
-  --danger: #fb7185;
-  --danger-soft: rgba(251, 113, 133, 0.15);
-  --info: #38bdf8;
-  --info-soft: rgba(56, 189, 248, 0.14);
+  --border-color: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 28px -4px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 24px 48px -8px rgba(0, 0, 0, 0.6);
+  --accent: #f5a623;
+  --accent-hover: #ffb336;
+  --accent-ink: #151515;
+  --accent-soft: rgba(245, 166, 35, 0.17);
+  --accent-text: #f5a623;
+
+  --success: #22a06b;
+  --success-soft: rgba(34, 160, 107, 0.18);
+  --warning: #f5a623;
+  --warning-soft: rgba(245, 166, 35, 0.16);
+  --danger: #ff6482;
+  --danger-soft: rgba(255, 100, 130, 0.16);
+  --info: #5ac8fa;
+  --info-soft: rgba(90, 200, 250, 0.16);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 12px 32px -6px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 28px 64px -12px rgba(0, 0, 0, 0.72);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
@@ -80,13 +100,14 @@ body {
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.22s var(--spring), color 0.22s var(--spring);
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 p {
@@ -102,14 +123,36 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
-.mono {
+.mono, .tabular {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-bar {
+  background: var(--bg-vibrancy);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
 }
 
 @keyframes fadeSlideIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
   }
   to {
     opacity: 1;
@@ -119,13 +162,13 @@ button, input, select, textarea {
 
 @keyframes pulseRing {
   0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+    box-shadow: 0 0 0 0 rgba(34, 160, 107, 0.5);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 8px rgba(34, 160, 107, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    box-shadow: 0 0 0 0 rgba(34, 160, 107, 0);
   }
 }
 
@@ -135,7 +178,11 @@ button, input, select, textarea {
 }
 
 .animate-in {
-  animation: fadeSlideIn 0.22s ease-out both;
+  animation: fadeSlideIn 0.28s var(--spring) both;
+}
+
+.animate-sheet {
+  animation: sheetSlideUp 0.28s var(--spring) both;
 }
 
 .pulse-dot {
@@ -143,7 +190,7 @@ button, input, select, textarea {
   height: 8px;
   border-radius: 50%;
   background: var(--success);
-  animation: pulseRing 2s infinite;
+  animation: pulseRing 2.2s infinite;
   display: inline-block;
 }
 
@@ -154,7 +201,7 @@ button, input, select, textarea {
   border-radius: var(--radius-sm);
 }
 
-/* Reusable Button & Input Classes */
+/* Apple-grade Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -164,41 +211,53 @@ button, input, select, textarea {
   border: 1px solid transparent;
   font-weight: 600;
   font-size: 0.875rem;
-  padding: 0.55rem 1rem;
+  padding: 0.58rem 1rem;
+  min-height: 38px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: transform 0.14s var(--spring), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
   white-space: nowrap;
+  user-select: none;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .btn-sm {
-  padding: 0.375rem 0.75rem;
+  padding: 0.4rem 0.8rem;
+  min-height: 32px;
   font-size: 0.8125rem;
+  border-radius: 9px;
 }
 
 .btn-lg {
-  padding: 0.75rem 1.35rem;
+  padding: 0.78rem 1.4rem;
+  min-height: 46px;
   font-size: 0.95rem;
+  border-radius: 12px;
 }
 
 .btn-primary {
   background: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink);
+  box-shadow: 0 1px 2px rgba(21, 21, 21, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
-  transform: translateY(-1px);
+  box-shadow: 0 6px 18px -4px rgba(245, 166, 35, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .btn-secondary {
   background: var(--bg-surface);
   color: var(--text-primary);
   border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover:not(:disabled) {
@@ -227,42 +286,156 @@ button, input, select, textarea {
 .btn-success {
   background: var(--success);
   color: #ffffff;
+  box-shadow: 0 4px 14px -4px rgba(34, 160, 107, 0.45);
 }
 
 .btn-success:hover:not(:disabled) {
-  filter: brightness(0.92);
+  filter: brightness(0.94);
 }
 
+/* Surfaces & Hairline Cards */
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm), var(--inner-highlight);
+  transition: box-shadow 0.2s var(--spring), border-color 0.2s ease, transform 0.2s var(--spring);
 }
 
+.card-interactive:hover {
+  box-shadow: var(--shadow-md), var(--inner-highlight);
+  border-color: var(--border-strong);
+}
+
+/* Form Controls */
 .input, .select, .textarea {
   width: 100%;
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  padding: 0.55rem 0.75rem;
+  padding: 0.6rem 0.85rem;
+  min-height: 40px;
   font-size: 0.9rem;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 .input:focus, .select:focus, .textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3.5px var(--accent-soft);
 }
 
 .field-label {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--text-secondary);
   margin-bottom: 0.35rem;
+}
+
+/* macOS / iOS Segmented Control */
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.segmented-item {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.18s var(--spring), color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.segmented-item:hover:not(.is-active) {
+  color: var(--text-primary);
+}
+
+.segmented-item.is-active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(21, 21, 21, 0.12), 0 0 0 0.5px var(--border-color);
+}
+
+/* Horizontal Scroll Rail (iOS category pills) */
+.scroll-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.scroll-rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Responsive iOS Sheet Presentation for Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 15, 16, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-panel {
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.sheet-grabber {
+  display: none;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  margin: 0 auto 12px;
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .modal-panel {
+    border-radius: 22px 22px 0 0 !important;
+    max-height: 88vh;
+    padding: 14px 18px 24px;
+  }
+  .sheet-grabber {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Print styles for QR tent cards */

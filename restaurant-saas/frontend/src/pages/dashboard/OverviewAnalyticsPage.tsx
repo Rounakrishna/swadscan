@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, CheckCircle2, DollarSign, ShoppingBag, TrendingUp } from "lucide-react";
 import { DashboardShell } from "../../components/layout/DashboardShell";
-import { Badge, EmptyState, SkeletonList, StatCard } from "../../components/ui/Primitives";
+import { Badge, EmptyState, SegmentedControl, SkeletonList, StatCard } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -43,18 +43,15 @@ export default function OverviewAnalyticsPage() {
     <DashboardShell title="Overview & Analytics" subtitle="Revenue performance, dish popularity, and order lifecycle breakdown">
       <div style={{ display: "grid", gap: 20 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            {[7, 30, 90].map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`btn btn-sm ${days === d ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setDays(d)}
-              >
-                Last {d} Days
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            value={String(days)}
+            onChange={(val) => setDays(Number(val))}
+            options={[
+              { id: "7", label: "Last 7 Days" },
+              { id: "30", label: "Last 30 Days" },
+              { id: "90", label: "Last 90 Days" },
+            ]}
+          />
         </div>
 
         {loading || !data ? (

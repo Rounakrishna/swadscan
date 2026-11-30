@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Moon, Sun, X } from "lucide-react";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { SocketStatus } from "../../hooks/useOrderSocket";
@@ -6,7 +7,7 @@ import type { OrderStatus } from "../../types";
 export function LiveStatusPill({ status }: { status: SocketStatus }) {
   const label =
     status === "live"
-      ? "Live WS"
+      ? "Live Sync"
       : status === "reconnecting"
       ? "Reconnecting"
       : status === "connecting"
@@ -26,11 +27,12 @@ export function LiveStatusPill({ status }: { status: SocketStatus }) {
         display: "inline-flex",
         alignItems: "center",
         gap: 6,
-        padding: "3px 10px",
+        padding: "5px 11px",
         borderRadius: "var(--radius-full)",
         fontSize: "0.75rem",
         fontWeight: 600,
         background: "var(--bg-subtle)",
+        border: "1px solid var(--border-color)",
         color,
       }}
     >
@@ -62,10 +64,41 @@ export function ThemeToggle() {
       className="btn btn-secondary btn-sm"
       aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
       title={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+      style={{ borderRadius: "var(--radius-full)" }}
     >
-      {theme === "light" ? <Moon size={15} /> : <Sun size={15} />}
+      {theme === "light" ? <Moon size={14} strokeWidth={1.9} /> : <Sun size={14} strokeWidth={1.9} />}
       <span>{theme === "light" ? "Dark" : "Light"}</span>
     </button>
+  );
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: Array<{ id: T; label: string }>;
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="segmented" role="tablist">
+      {options.map((opt) => {
+        const active = opt.id === value;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            className={`segmented-item ${active ? "is-active" : ""}`}
+            onClick={() => onChange(opt.id)}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -91,7 +124,7 @@ export function Badge({
         display: "inline-flex",
         alignItems: "center",
         gap: 5,
-        padding: "2px 9px",
+        padding: "3px 10px",
         borderRadius: "var(--radius-full)",
         fontSize: "0.75rem",
         fontWeight: 600,
@@ -131,38 +164,28 @@ export function Modal({
   children: React.ReactNode;
   maxWidth?: number;
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      className="modal-backdrop"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 1000,
-        background: "rgba(2, 6, 23, 0.6)",
-        backdropFilter: "blur(4px)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: 16,
-      }}
     >
-      <div
-        className="card animate-in"
-        style={{
-          width: "100%",
-          maxWidth,
-          maxHeight: "90vh",
-          overflowY: "auto",
-          padding: 24,
-          boxShadow: "var(--shadow-lg)",
-        }}
-      >
+      <div className="card modal-panel animate-sheet" style={{ maxWidth }}>
+        <div className="sheet-grabber" />
         <div
           style={{
             display: "flex",
@@ -178,8 +201,9 @@ export function Modal({
             className="btn btn-ghost btn-sm"
             onClick={onClose}
             aria-label="Close dialog"
+            style={{ borderRadius: "var(--radius-full)", width: 32, height: 32, padding: 0 }}
           >
-            <X size={18} />
+            <X size={17} strokeWidth={2} />
           </button>
         </div>
         {children}
@@ -203,7 +227,7 @@ export function EmptyState({
     <div
       className="card"
       style={{
-        padding: "48px 24px",
+        padding: "52px 24px",
         textAlign: "center",
         display: "flex",
         flexDirection: "column",
@@ -211,8 +235,21 @@ export function EmptyState({
         gap: 10,
       }}
     >
-      <div style={{ color: "var(--text-muted)", marginBottom: 4 }}>{icon}</div>
-      <h3 style={{ fontSize: "1.05rem" }}>{title}</h3>
+      <div
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: 16,
+          background: "var(--bg-subtle)",
+          color: "var(--text-muted)",
+          display: "grid",
+          placeItems: "center",
+          marginBottom: 4,
+        }}
+      >
+        {icon}
+      </div>
+      <h3 style={{ fontSize: "1.08rem" }}>{title}</h3>
       <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", maxWidth: 420 }}>
         {description}
       </p>
@@ -243,20 +280,26 @@ export function StatCard({
   icon?: React.ReactNode;
 }) {
   return (
-    <div className="card" style={{ padding: 18 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+    <div className="card card-interactive" style={{ padding: 20 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
         <div>
-          <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--text-muted)" }}>
+          <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-muted)" }}>
             {label}
           </div>
           <div
-            className="mono"
-            style={{ fontSize: "1.55rem", fontWeight: 700, marginTop: 6, color: "var(--text-primary)" }}
+            className="mono num"
+            style={{
+              fontSize: "1.65rem",
+              fontWeight: 700,
+              marginTop: 6,
+              color: "var(--text-primary)",
+              letterSpacing: "-0.03em",
+            }}
           >
             {value}
           </div>
           {sublabel && (
-            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: 4 }}>
+            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: 5 }}>
               {sublabel}
             </div>
           )}
@@ -264,10 +307,14 @@ export function StatCard({
         {icon && (
           <div
             style={{
-              padding: 10,
-              borderRadius: "var(--radius-sm)",
+              width: 40,
+              height: 40,
+              borderRadius: 12,
               background: "var(--accent-soft)",
-              color: "var(--accent)",
+              color: "var(--accent-text)",
+              display: "grid",
+              placeItems: "center",
+              flexShrink: 0,
             }}
           >
             {icon}

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { SwadScanLogo } from "../../components/brand/SwadScanLogo";
+import { ThemeToggle } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ApiError } from "../../lib/api";
-import { ThemeToggle } from "../../components/ui/Primitives";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -47,23 +48,41 @@ export default function LoginPage() {
         background: "var(--bg-page)",
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 1100, width: "100%", margin: "0 auto" }}>
-        <Link to="/" style={{ fontWeight: 800, fontSize: "1.1rem", fontFamily: "var(--font-display)" }}>
-          DinePulse
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          maxWidth: 1120,
+          width: "100%",
+          margin: "0 auto",
+        }}
+      >
+        <Link to="/">
+          <SwadScanLogo size="sm" />
         </Link>
         <ThemeToggle />
       </div>
 
-      <div style={{ flex: 1, display: "grid", placeItems: "center" }}>
+      <div style={{ flex: 1, display: "grid", placeItems: "center", padding: "24px 0" }}>
         <div
           className="card animate-in"
-          style={{ width: "100%", maxWidth: 420, padding: 28, boxShadow: "var(--shadow-lg)" }}
+          style={{
+            width: "100%",
+            maxWidth: 430,
+            padding: 30,
+            borderRadius: 18,
+            boxShadow: "var(--shadow-lg), var(--inner-highlight)",
+          }}
         >
-          <div style={{ marginBottom: 20 }}>
-            <h1 style={{ fontSize: "1.5rem", marginBottom: 6 }}>Staff &amp; Admin Sign In</h1>
-            <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
-              Sign in with your restaurant or SaaS operator credentials.
-            </p>
+          <div style={{ marginBottom: 22, display: "grid", gap: 12 }}>
+            <SwadScanLogo size="md" showTagline />
+            <div>
+              <h1 style={{ fontSize: "1.45rem", marginBottom: 4 }}>Staff &amp; Admin Sign In</h1>
+              <p style={{ color: "var(--text-secondary)", fontSize: "0.88rem" }}>
+                Sign in with your restaurant or SwadScan operator credentials.
+              </p>
+            </div>
           </div>
 
           {errorMsg && (
@@ -93,7 +112,7 @@ export default function LoginPage() {
                   size={16}
                   style={{
                     position: "absolute",
-                    left: 11,
+                    left: 12,
                     top: "50%",
                     transform: "translateY(-50%)",
                     color: "var(--text-muted)",
@@ -105,7 +124,7 @@ export default function LoginPage() {
                   required
                   autoComplete="email"
                   className="input"
-                  style={{ paddingLeft: 34 }}
+                  style={{ paddingLeft: 36 }}
                   placeholder="owner@restaurant.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -122,7 +141,7 @@ export default function LoginPage() {
                   size={16}
                   style={{
                     position: "absolute",
-                    left: 11,
+                    left: 12,
                     top: "50%",
                     transform: "translateY(-50%)",
                     color: "var(--text-muted)",
@@ -134,7 +153,7 @@ export default function LoginPage() {
                   required
                   autoComplete="current-password"
                   className="input"
-                  style={{ paddingLeft: 34, paddingRight: 38 }}
+                  style={{ paddingLeft: 36, paddingRight: 40 }}
                   placeholder="Enter password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -145,7 +164,7 @@ export default function LoginPage() {
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   style={{
                     position: "absolute",
-                    right: 8,
+                    right: 10,
                     top: "50%",
                     transform: "translateY(-50%)",
                     background: "none",
@@ -165,6 +184,19 @@ export default function LoginPage() {
               {submitting ? "Signing in..." : "Sign In"}
             </button>
           </form>
+
+          <div
+            style={{
+              marginTop: 20,
+              paddingTop: 14,
+              borderTop: "1px solid var(--border-color)",
+              textAlign: "center",
+              fontSize: "0.76rem",
+              color: "var(--text-muted)",
+            }}
+          >
+            SwadScan — powered by Better Inside
+          </div>
         </div>
       </div>
     </div>

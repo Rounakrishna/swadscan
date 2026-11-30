@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, Download, ExternalLink, Plus, Printer, QrCode, RefreshCw } from "lucide-react";
+import { SwadScanLogo } from "../../components/brand/SwadScanLogo";
 import { DashboardShell } from "../../components/layout/DashboardShell";
 import { Badge, EmptyState, Modal, SkeletonList } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
@@ -220,33 +221,48 @@ export default function TablesQrPage() {
           <div style={{ display: "grid", gap: 16, textAlign: "center" }}>
             <div
               style={{
-                background: "#ffffff",
-                color: "#0f172a",
-                padding: 24,
-                borderRadius: 14,
-                border: "1px solid var(--border-color)",
+                background: "#FAF8F3",
+                color: "#151515",
+                padding: "26px 24px 22px",
+                borderRadius: 18,
+                border: "1px solid rgba(21,21,21,0.12)",
+                borderTop: "4px solid #F5A623",
                 display: "grid",
-                gap: 10,
+                gap: 12,
                 justifyItems: "center",
+                boxShadow: "0 12px 30px rgba(0, 0, 0, 0.08)",
               }}
             >
-              <div style={{ fontWeight: 800, fontSize: "1.15rem", fontFamily: "var(--font-display)" }}>
+              <SwadScanLogo size="sm" tone="light" />
+              <div style={{ fontWeight: 800, fontSize: "1.15rem", fontFamily: "var(--font-display)", letterSpacing: "-0.02em" }}>
                 {activeMembership?.restaurant_name}
               </div>
-              <div style={{ fontSize: "0.85rem", color: "#475569" }}>
-                Scan to view menu &amp; order from Table {qrModalTable.table_number}
+              <div style={{ fontSize: "0.84rem", color: "#5C5C5C" }}>
+                Your table is now digital — Table <strong style={{ color: "#151515" }}>{qrModalTable.table_number}</strong>
               </div>
-              {qrSvgDataUrl ? (
-                <img
-                  src={qrSvgDataUrl}
-                  alt={`QR code for table ${qrModalTable.table_number}`}
-                  style={{ width: 220, height: 220 }}
-                />
-              ) : (
-                <div className="skeleton" style={{ width: 220, height: 220 }} />
-              )}
-              <div className="mono" style={{ fontSize: "0.75rem", color: "#64748b" }}>
-                {qrModalTable.section} · {qrModalTable.table_number}
+              <div
+                style={{
+                  background: "#ffffff",
+                  padding: 14,
+                  borderRadius: 14,
+                  border: "1px solid rgba(21,21,21,0.08)",
+                }}
+              >
+                {qrSvgDataUrl ? (
+                  <img
+                    src={qrSvgDataUrl}
+                    alt={`QR code for table ${qrModalTable.table_number}`}
+                    style={{ width: 204, height: 204, display: "block" }}
+                  />
+                ) : (
+                  <div className="skeleton" style={{ width: 204, height: 204 }} />
+                )}
+              </div>
+              <div className="num" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#9E6200", letterSpacing: "0.02em" }}>
+                Scan. Order. Enjoy.
+              </div>
+              <div className="mono" style={{ fontSize: "0.72rem", color: "#71717A" }}>
+                {qrModalTable.section} · {qrModalTable.table_number} · powered by SwadScan
               </div>
             </div>
 

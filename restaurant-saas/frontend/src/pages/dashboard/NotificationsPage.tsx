@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCircle2, RefreshCw, RotateCcw, AlertTriangle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { DashboardShell } from "../../components/layout/DashboardShell";
-import { Badge, EmptyState, SkeletonList } from "../../components/ui/Primitives";
+import { Badge, EmptyState, SegmentedControl, SkeletonList } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ApiError, apiRequest } from "../../lib/api";
@@ -102,19 +102,18 @@ export default function NotificationsPage() {
           </div>
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {(["ALL", "SENT", "PENDING", "FAILED", "SKIPPED"] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                className={`btn btn-sm ${statusFilter === st ? "btn-primary" : "btn-secondary"}`}
-                onClick={() => setStatusFilter(st)}
-              >
-                {st}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+          <SegmentedControl
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { id: "ALL", label: "All" },
+              { id: "SENT", label: "Sent" },
+              { id: "PENDING", label: "Pending" },
+              { id: "FAILED", label: "Failed" },
+              { id: "SKIPPED", label: "Skipped" },
+            ]}
+          />
           <button type="button" className="btn btn-secondary btn-sm" onClick={loadData}>
             <RefreshCw size={14} />
             <span>Refresh</span>
