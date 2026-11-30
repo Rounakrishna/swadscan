@@ -29,6 +29,7 @@ docker compose exec backend python manage.py seed_demo
 - **Sample Table QR URL**: `http://localhost:5173/m/saffron-table-01-demo`
 
 ## Documentation
+- [Step-by-Step Local & Docker Run Guide](HOW_TO_RUN.md)
 - [Architecture Overview](docs/ARCHITECTURE.md)
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [Meta WhatsApp Cloud API Setup](docs/WHATSAPP_SETUP.md)
