@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Check, CreditCard, Zap } from "lucide-react";
+import { AlertTriangle, Check, CreditCard, Zap } from "lucide-react";
 import { DashboardShell } from "../../components/layout/DashboardShell";
 import { Badge, SegmentedControl, SkeletonList } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
@@ -8,8 +8,14 @@ import { ApiError, apiRequest } from "../../lib/api";
 import { formatDateTime, formatMoney } from "../../lib/format";
 import type { RestaurantSubscriptionSummary, SubscriptionPlan } from "../../types";
 
+function statusTone(status: RestaurantSubscriptionSummary["status"]): "success" | "accent" | "danger" {
+  if (status === "ACTIVE") return "success";
+  if (status === "TRIALING") return "accent";
+  return "danger";
+}
+
 export default function SubscriptionPage() {
-  const { activeRestaurantId, activeMembership } = useAuth();
+  const { activeRestaurantId, activeMembership, refreshProfile } = useAuth();
   const { showToast } = useToast();
   const isOwner = activeMembership?.role === "OWNER";
 
@@ -29,7 +35,7 @@ export default function SubscriptionPage() {
       ]);
       setCurrent(cur);
       setPlans(planList);
-      setCycle(cur.billing_cycle);
+      setCycle(cur.billing_cycle === "YEARLY" ? "YEARLY" : "MONTHLY");
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : "Failed to load subscription.", "error");
     } finally {
@@ -49,6 +55,7 @@ export default function SubscriptionPage() {
         body: JSON.stringify({ plan_id: planId, billing_cycle: cycle }),
       });
       setCurrent(updated);
+      await refreshProfile().catch(() => {});
       showToast(`Subscribed to ${updated.plan.name} (${cycle})`, "success");
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : "Could not update subscription.", "error");
@@ -57,12 +64,42 @@ export default function SubscriptionPage() {
     }
   };
 
+  const isEnded = current
+    ? ["EXPIRED", "PAST_DUE", "CANCELLED"].includes(current.status)
+    : false;
+
   return (
     <DashboardShell title="Subscription & Quotas" subtitle="Manage your SaaS plan limits, billing cycle, and invoice history">
       {loading || !current ? (
         <SkeletonList rows={3} height={110} />
       ) : (
         <div style={{ display: "grid", gap: 22 }}>
+          {isEnded && (
+            <div
+              className="card"
+              role="alert"
+              style={{
+                padding: 18,
+                borderColor: "rgba(239, 68, 68, 0.45)",
+                background: "var(--danger-soft)",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 12,
+              }}
+            >
+              <AlertTriangle size={20} style={{ color: "var(--danger)", marginTop: 2, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: "0.96rem" }}>
+                  Your {current.billing_cycle === "TRIAL" ? "7-day free trial" : "subscription billing period"} has ended
+                </div>
+                <p style={{ fontSize: "0.86rem", color: "var(--text-secondary)", marginTop: 4 }}>
+                  All of your tables, QR codes, menu items, and historical orders remain safely stored until removed by SwadScan Admin.
+                  Select a Monthly or Yearly plan below to resume accepting customer QR orders.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Current Plan & Usage */}
           <div className="card" style={{ padding: 22, display: "grid", gap: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
@@ -70,12 +107,15 @@ export default function SubscriptionPage() {
                 <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", fontWeight: 600 }}>CURRENT PLAN</div>
                 <h2 style={{ fontSize: "1.4rem" }}>{current.plan.name}</h2>
                 <div style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
-                  Renews {formatDateTime(current.current_period_end)} · {current.billing_cycle}
+                  {current.status === "EXPIRED"
+                    ? `Ended on ${formatDateTime(current.trial_ends_at || current.current_period_end)}`
+                    : current.status === "TRIALING"
+                    ? `Trial ends ${formatDateTime(current.trial_ends_at || current.current_period_end)}`
+                    : `Period ends ${formatDateTime(current.current_period_end)}`}{" "}
+                  · {current.billing_cycle}
                 </div>
               </div>
-              <Badge tone={current.status === "ACTIVE" || current.status === "TRIALING" ? "success" : "danger"}>
-                {current.status}
-              </Badge>
+              <Badge tone={statusTone(current.status)}>{current.status}</Badge>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
@@ -121,17 +161,29 @@ export default function SubscriptionPage() {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
               {plans.map((p) => {
-                const isCurrent = p.id === current.plan.id && cycle === current.billing_cycle;
+                const isTrialPlan = p.trial_days > 0;
+                const isCurrentPlan = p.id === current.plan.id;
+                const isActivePaidMatch =
+                  !isTrialPlan &&
+                  isCurrentPlan &&
+                  !isEnded &&
+                  cycle === current.billing_cycle;
                 const price = cycle === "YEARLY" ? p.yearly_price : p.monthly_price;
+                const buttonDisabled =
+                  !isOwner ||
+                  isTrialPlan ||
+                  isActivePaidMatch ||
+                  switchingPlanId === p.id;
+
                 return (
                   <div
                     key={p.id}
                     className="card"
                     style={{
                       padding: 20,
-                      borderColor: isCurrent ? "var(--accent)" : undefined,
+                      borderColor: isCurrentPlan ? "var(--accent)" : undefined,
                       display: "flex",
                       flexDirection: "column",
                       gap: 12,
@@ -139,13 +191,28 @@ export default function SubscriptionPage() {
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <h3 style={{ fontSize: "1.1rem" }}>{p.name}</h3>
-                      {p.id === current.plan.id && <Badge tone="accent">Current</Badge>}
+                      {isCurrentPlan && (
+                        <Badge tone={isEnded ? "danger" : "accent"}>
+                          {isEnded ? "Expired" : "Current"}
+                        </Badge>
+                      )}
                     </div>
                     <div className="mono" style={{ fontSize: "1.6rem", fontWeight: 800 }}>
-                      {formatMoney(price, "$")}
-                      <span style={{ fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)" }}>
-                        /{cycle === "YEARLY" ? "yr" : "mo"}
-                      </span>
+                      {isTrialPlan ? (
+                        <>
+                          Free
+                          <span style={{ fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)" }}>
+                            {" "}/ {p.trial_days} days
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          {formatMoney(price, "$")}
+                          <span style={{ fontSize: "0.8rem", fontWeight: 500, color: "var(--text-muted)" }}>
+                            /{cycle === "YEARLY" ? "yr" : "mo"}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>{p.description}</p>
                     <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 6, fontSize: "0.84rem" }}>
@@ -156,17 +223,23 @@ export default function SubscriptionPage() {
                     </ul>
                     <button
                       type="button"
-                      className={`btn ${isCurrent ? "btn-secondary" : "btn-primary"}`}
+                      className={`btn ${isActivePaidMatch || isTrialPlan ? "btn-secondary" : "btn-primary"}`}
                       style={{ marginTop: "auto" }}
-                      disabled={!isOwner || isCurrent || switchingPlanId === p.id}
+                      disabled={buttonDisabled}
                       onClick={() => handleChangePlan(p.id)}
                     >
                       <Zap size={15} />
                       <span>
                         {!isOwner
                           ? "Owner Only"
-                          : isCurrent
+                          : isTrialPlan
+                          ? isCurrentPlan && !isEnded
+                            ? "Active Trial"
+                            : "Trial Used"
+                          : isActivePaidMatch
                           ? "Active Plan"
+                          : isCurrentPlan && isEnded
+                          ? "Renew Plan"
                           : switchingPlanId === p.id
                           ? "Updating..."
                           : "Select Plan"}

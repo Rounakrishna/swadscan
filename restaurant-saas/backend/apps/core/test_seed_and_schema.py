@@ -12,7 +12,8 @@ class SeedDemoAndOpenAPITests(APITestCase):
         call_command("seed_demo")
         call_command("seed_demo")
 
-        self.assertEqual(SubscriptionPlan.objects.count(), 3)
+        self.assertEqual(SubscriptionPlan.objects.count(), 4)
+        self.assertTrue(SubscriptionPlan.objects.filter(code="trial", trial_days=7).exists())
         self.assertEqual(Restaurant.objects.count(), 2)
         self.assertTrue(User.objects.filter(email="admin@dinepulse.io", is_platform_admin=True).exists())
         self.assertEqual(Order.objects.count(), 2)

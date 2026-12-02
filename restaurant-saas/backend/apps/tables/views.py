@@ -12,8 +12,8 @@ from rest_framework.views import APIView
 from apps.audit.services import record_audit_log
 from apps.menu.models import AddonGroup, AddonOption, Category, MenuItem
 from apps.menu.serializers import PublicMenuCategorySerializer
-from apps.subscriptions.models import RestaurantSubscription, SubscriptionStatus
 from apps.subscriptions.quotas import enforce_table_quota
+from apps.subscriptions.services import get_synced_subscription, is_subscription_valid
 from apps.tenants.mixins import TenantScopedViewSetMixin
 from apps.tenants.permissions import HasRestaurantMembership, IsRestaurantManager
 
@@ -117,11 +117,8 @@ class PublicTableMenuView(APIView):
         if not restaurant.is_active or not table.is_active:
             raise PermissionDenied("This table or restaurant is currently unavailable.")
 
-        sub = RestaurantSubscription.objects.filter(restaurant=restaurant).first()
-        sub_active = True if sub is None else sub.status in {
-            SubscriptionStatus.ACTIVE,
-            SubscriptionStatus.TRIALING,
-        }
+        sub = get_synced_subscription(restaurant)
+        sub_active = is_subscription_valid(sub)
 
         categories = (
             Category.objects.for_tenant(restaurant)
@@ -163,6 +160,7 @@ class PublicTableMenuView(APIView):
                     "tax_rate_percent": str(restaurant.tax_rate_percent),
                     "service_charge_percent": str(restaurant.service_charge_percent),
                     "accepting_orders": bool(restaurant.accepting_orders and sub_active),
+                    "subscription_status": sub.status if sub else "NONE",
                 },
                 "table": {
                     "id": str(table.id),

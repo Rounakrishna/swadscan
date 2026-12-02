@@ -551,7 +551,11 @@ export default function CustomerMenuPage() {
               Table {menuData.table.table_number} · Scan. Order. Enjoy.
             </span>
             <Badge tone={menuData.restaurant.accepting_orders ? "success" : "danger"}>
-              {menuData.restaurant.accepting_orders ? "Accepting Orders" : "Paused"}
+              {menuData.restaurant.accepting_orders
+                ? "Accepting Orders"
+                : ["EXPIRED", "PAST_DUE", "CANCELLED"].includes(menuData.restaurant.subscription_status || "")
+                ? "Ordering Paused · Plan Ended"
+                : "Paused"}
             </Badge>
           </div>
           <h1 style={{ fontSize: "clamp(1.45rem, 3.2vw, 2.05rem)", color: "#FFFFFF" }}>

@@ -7,6 +7,7 @@ import { ThemeProvider } from "../contexts/ThemeContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/auth/LoginPage";
+import SuperAdminConsolePage from "../pages/admin/SuperAdminConsolePage";
 import CustomerMenuPage from "../pages/customer/CustomerMenuPage";
 
 function renderWithProviders(ui: React.ReactElement, initialEntries = ["/"]) {
@@ -243,5 +244,128 @@ describe("DinePulse Frontend Core Flows", () => {
     expect(orderCall).toBeDefined();
     const headers = orderCall?.[1]?.headers as Headers;
     expect(headers.get("Idempotency-Key")).toBeTruthy();
+  });
+
+  it("shows 7-day trial plan and confirms before deleting restaurant in Super Admin", async () => {
+    let deleteCalled = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method || "GET").toUpperCase();
+      if (url.includes("/auth/refresh/")) {
+        return { ok: false, status: 401, json: async () => ({}) } as Response;
+      }
+      if (url.includes("/platform/overview/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total_tenants: 1,
+            active_tenants: 1,
+            active_subscriptions: 1,
+            estimated_mrr: "0.00",
+            total_orders: 2,
+            platform_gmv: "40.00",
+            notifications_sent: 0,
+            notifications_failed: 0,
+          }),
+        } as Response;
+      }
+      if (url.includes("/platform/tenants/t-1/") && method === "DELETE") {
+        deleteCalled = true;
+        return { ok: true, status: 204 } as Response;
+      }
+      if (url.includes("/platform/tenants/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            count: deleteCalled ? 0 : 1,
+            next: null,
+            previous: null,
+            results: deleteCalled
+              ? []
+              : [
+                  {
+                    id: "t-1",
+                    name: "Trial Bistro",
+                    slug: "trial-bistro",
+                    cuisine_type: "Italian",
+                    currency_symbol: "$",
+                    is_active: true,
+                    accepting_orders: true,
+                    current_plan_name: "7-Day Trial",
+                    current_plan_code: "trial",
+                    subscription_status: "EXPIRED",
+                    billing_cycle: "TRIAL",
+                    current_period_end: "2026-11-30T12:00:00Z",
+                    trial_ends_at: "2026-11-30T12:00:00Z",
+                    tables_count: 4,
+                    orders_count: 2,
+                    staff_count: 3,
+                    created_at: "2026-11-23T12:00:00Z",
+                  },
+                ],
+          }),
+        } as Response;
+      }
+      if (url.includes("/platform/plans/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            count: 1,
+            next: null,
+            previous: null,
+            results: [
+              {
+                id: "plan-trial",
+                code: "trial",
+                name: "7-Day Trial",
+                description: "Free 7-day onboarding trial",
+                monthly_price: "0.00",
+                yearly_price: "0.00",
+                trial_days: 7,
+                max_tables: 10,
+                max_menu_items: 50,
+                max_staff: 6,
+                whatsapp_notifications_enabled: true,
+                kds_enabled: true,
+                analytics_enabled: true,
+                is_active: true,
+                sort_order: 0,
+              },
+            ],
+          }),
+        } as Response;
+      }
+      if (url.includes("/platform/notifications/") || url.includes("/platform/audit-logs/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ count: 0, next: null, previous: null, results: [] }),
+        } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+
+    renderWithProviders(<SuperAdminConsolePage />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Trial Bistro")).toBeInTheDocument();
+      expect(screen.getByText("EXPIRED")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Delete Trial Bistro/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Delete Restaurant Permanently\?/i)).toBeInTheDocument();
+      expect(screen.getByText(/4 dining tables & all QR codes\/tokens/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Yes, Delete Permanently/i }));
+
+    await waitFor(() => {
+      expect(deleteCalled).toBe(true);
+    });
   });
 });

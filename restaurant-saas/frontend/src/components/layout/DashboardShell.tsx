@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
   BarChart3,
   Bell,
   ChefHat,
@@ -383,6 +384,43 @@ export function DashboardShell({
         </header>
 
         <main style={{ padding: "24px", flex: 1, maxWidth: 1400, width: "100%", margin: "0 auto" }}>
+          {activeMembership?.subscription_status &&
+            ["EXPIRED", "PAST_DUE", "CANCELLED"].includes(activeMembership.subscription_status) && (
+              <div
+                className="no-print card"
+                role="alert"
+                style={{
+                  marginBottom: 18,
+                  padding: "14px 18px",
+                  borderColor: "rgba(239, 68, 68, 0.45)",
+                  background: "var(--danger-soft)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <AlertTriangle size={19} style={{ color: "var(--danger)", flexShrink: 0 }} />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "0.92rem", color: "var(--text-primary)" }}>
+                      {activeMembership.subscription_status === "EXPIRED"
+                        ? "Trial / Billing Period Ended"
+                        : `Subscription ${activeMembership.subscription_status}`}
+                    </div>
+                    <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                      Customer QR ordering and adding new items are paused. All menu items, tables, QR codes, and orders stay saved until renewed or deleted by SwadScan Admin.
+                    </div>
+                  </div>
+                </div>
+                {role === "OWNER" && (
+                  <Link to="/dashboard/subscription" className="btn btn-primary btn-sm">
+                    Renew Plan
+                  </Link>
+                )}
+              </div>
+            )}
           {children}
         </main>
       </div>

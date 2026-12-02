@@ -4,6 +4,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
 
+from apps.subscriptions.services import get_synced_subscription
 from apps.tenants.models import StaffMembership
 
 from .models import User
@@ -15,6 +16,7 @@ class UserMembershipSummarySerializer(serializers.ModelSerializer):
     restaurant_slug = serializers.CharField(source="restaurant.slug", read_only=True)
     currency = serializers.CharField(source="restaurant.currency", read_only=True)
     currency_symbol = serializers.CharField(source="restaurant.currency_symbol", read_only=True)
+    subscription_status = serializers.SerializerMethodField()
 
     class Meta:
         model = StaffMembership
@@ -28,7 +30,12 @@ class UserMembershipSummarySerializer(serializers.ModelSerializer):
             "role",
             "is_default",
             "is_active",
+            "subscription_status",
         ]
+
+    def get_subscription_status(self, obj: StaffMembership) -> str:
+        sub = get_synced_subscription(obj.restaurant)
+        return sub.status if sub else "NONE"
 
 
 class UserProfileSerializer(serializers.ModelSerializer):

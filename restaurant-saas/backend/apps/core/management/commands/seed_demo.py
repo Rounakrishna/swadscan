@@ -29,6 +29,23 @@ class Command(BaseCommand):
         now = timezone.now()
 
         # 1. SaaS Subscription Plans
+        trial_plan, _ = SubscriptionPlan.objects.update_or_create(
+            code="trial",
+            defaults={
+                "name": "7-Day Trial",
+                "description": "Free 7-day onboarding trial with full QR ordering, KDS, and WhatsApp alerts.",
+                "monthly_price": Decimal("0.00"),
+                "yearly_price": Decimal("0.00"),
+                "trial_days": 7,
+                "max_tables": 10,
+                "max_menu_items": 50,
+                "max_staff": 6,
+                "whatsapp_notifications_enabled": True,
+                "kds_enabled": True,
+                "analytics_enabled": True,
+                "sort_order": 0,
+            },
+        )
         starter, _ = SubscriptionPlan.objects.update_or_create(
             code="starter",
             defaults={
@@ -390,12 +407,12 @@ class Command(BaseCommand):
         RestaurantSubscription.objects.get_or_create(
             restaurant=r2,
             defaults={
-                "plan": starter,
+                "plan": trial_plan,
                 "status": SubscriptionStatus.TRIALING,
-                "billing_cycle": BillingCycle.MONTHLY,
+                "billing_cycle": BillingCycle.TRIAL,
                 "current_period_start": now,
-                "current_period_end": now + timedelta(days=14),
-                "trial_ends_at": now + timedelta(days=14),
+                "current_period_end": now + timedelta(days=7),
+                "trial_ends_at": now + timedelta(days=7),
             },
         )
         t_bistro, _ = DiningTable.objects.get_or_create(

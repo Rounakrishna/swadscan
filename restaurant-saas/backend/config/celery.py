@@ -1,7 +1,6 @@
 import os
 
 from celery import Celery
-from celery.schedules import crontab
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
 
@@ -14,8 +13,8 @@ app.conf.beat_schedule = {
         "task": "apps.notifications.tasks.sweep_pending_outbox_events",
         "schedule": 30.0,
     },
-    "check-expired-trials-daily": {
+    "sync-expired-subscriptions": {
         "task": "apps.subscriptions.tasks.sync_subscription_statuses",
-        "schedule": crontab(minute=0, hour=1),
+        "schedule": 300.0,
     },
 }

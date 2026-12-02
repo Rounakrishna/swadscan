@@ -14,6 +14,10 @@ class SubscriptionPlan(UUIDModel, TimeStampedModel):
     description = models.TextField(blank=True, default="")
     monthly_price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
     yearly_price = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    trial_days = models.PositiveIntegerField(
+        default=0,
+        help_text="If > 0, this plan operates as a fixed-length trial expiring after this many days.",
+    )
     max_tables = models.PositiveIntegerField(default=10)
     max_menu_items = models.PositiveIntegerField(default=50)
     max_staff = models.PositiveIntegerField(default=5)
@@ -43,11 +47,13 @@ class SubscriptionPlan(UUIDModel, TimeStampedModel):
 class SubscriptionStatus(models.TextChoices):
     TRIALING = "TRIALING", "Trialing"
     ACTIVE = "ACTIVE", "Active"
+    EXPIRED = "EXPIRED", "Expired"
     PAST_DUE = "PAST_DUE", "Past Due"
     CANCELLED = "CANCELLED", "Cancelled"
 
 
 class BillingCycle(models.TextChoices):
+    TRIAL = "TRIAL", "7-Day Trial"
     MONTHLY = "MONTHLY", "Monthly"
     YEARLY = "YEARLY", "Yearly"
 

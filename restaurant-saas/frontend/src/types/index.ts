@@ -20,6 +20,7 @@ export interface UserMembership {
   role: StaffRole;
   is_default: boolean;
   is_active: boolean;
+  subscription_status?: "TRIALING" | "ACTIVE" | "EXPIRED" | "PAST_DUE" | "CANCELLED" | "NONE";
 }
 
 export interface UserProfile {
@@ -200,6 +201,7 @@ export interface PublicMenuResponse {
     tax_rate_percent: string;
     service_charge_percent: string;
     accepting_orders: boolean;
+    subscription_status?: string;
   };
   table: {
     id: string;
@@ -254,6 +256,7 @@ export interface SubscriptionPlan {
   description: string;
   monthly_price: string;
   yearly_price: string;
+  trial_days: number;
   max_tables: number;
   max_menu_items: number;
   max_staff: number;
@@ -280,8 +283,8 @@ export interface RestaurantSubscriptionSummary {
   id: string;
   restaurant: string;
   plan: SubscriptionPlan;
-  status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELLED";
-  billing_cycle: "MONTHLY" | "YEARLY";
+  status: "TRIALING" | "ACTIVE" | "EXPIRED" | "PAST_DUE" | "CANCELLED";
+  billing_cycle: "TRIAL" | "MONTHLY" | "YEARLY";
   current_period_start: string;
   current_period_end: string;
   trial_ends_at: string | null;

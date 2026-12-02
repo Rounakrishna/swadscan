@@ -1,29 +1,34 @@
 from rest_framework.exceptions import PermissionDenied
 
 from apps.menu.models import MenuItem
-from apps.subscriptions.models import RestaurantSubscription, SubscriptionStatus
+from apps.subscriptions.services import (
+    INACTIVE_SUBSCRIPTION_STATUSES,
+    get_synced_subscription,
+)
 from apps.tables.models import DiningTable
 from apps.tenants.models import StaffMembership
 
 
 def get_active_subscription(restaurant):
-    return (
-        RestaurantSubscription.objects.select_related("plan")
-        .filter(restaurant=restaurant)
-        .first()
-    )
+    return get_synced_subscription(restaurant)
+
+
+def _require_valid_subscription(restaurant):
+    sub = get_synced_subscription(restaurant)
+    if sub is not None and sub.status in INACTIVE_SUBSCRIPTION_STATUSES:
+        raise PermissionDenied(
+            "This restaurant's 7-day trial or subscription period has ended. "
+            "Your data and QR codes remain saved — renew a plan to restore this action."
+        )
+    return sub
 
 
 def ensure_subscription_allows_ordering(restaurant) -> None:
-    sub = get_active_subscription(restaurant)
-    if sub is None:
-        return
-    if sub.status in {SubscriptionStatus.CANCELLED, SubscriptionStatus.PAST_DUE}:
-        raise PermissionDenied("This restaurant's subscription is currently inactive.")
+    _require_valid_subscription(restaurant)
 
 
 def enforce_table_quota(restaurant) -> None:
-    sub = get_active_subscription(restaurant)
+    sub = _require_valid_subscription(restaurant)
     if sub is None:
         return
     current_count = DiningTable.objects.for_tenant(restaurant).count()
@@ -34,7 +39,7 @@ def enforce_table_quota(restaurant) -> None:
 
 
 def enforce_menu_item_quota(restaurant) -> None:
-    sub = get_active_subscription(restaurant)
+    sub = _require_valid_subscription(restaurant)
     if sub is None:
         return
     current_count = MenuItem.objects.for_tenant(restaurant).count()
@@ -45,7 +50,7 @@ def enforce_menu_item_quota(restaurant) -> None:
 
 
 def enforce_staff_quota(restaurant) -> None:
-    sub = get_active_subscription(restaurant)
+    sub = _require_valid_subscription(restaurant)
     if sub is None:
         return
     current_count = StaffMembership.objects.for_tenant(restaurant).filter(is_active=True).count()

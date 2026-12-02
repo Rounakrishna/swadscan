@@ -12,7 +12,7 @@ from apps.core.money import ZERO, quantize_money
 from apps.menu.models import AddonGroup, AddonOption, MenuItem, SelectionType
 from apps.notifications.outbox import create_order_notification_outbox
 from apps.realtime.broadcaster import broadcast_order_event
-from apps.subscriptions.models import RestaurantSubscription, SubscriptionStatus
+from apps.subscriptions.services import INACTIVE_SUBSCRIPTION_STATUSES, get_synced_subscription
 from apps.tables.models import DiningTable
 from apps.tenants.models import Restaurant, StaffRole
 
@@ -118,9 +118,9 @@ def place_public_order(
     if not restaurant.accepting_orders:
         raise PermissionDenied("This restaurant is not accepting QR orders at the moment.")
 
-    sub = RestaurantSubscription.objects.filter(restaurant=restaurant).first()
-    if sub is not None and sub.status in {SubscriptionStatus.CANCELLED, SubscriptionStatus.PAST_DUE}:
-        raise PermissionDenied("Ordering is disabled due to an inactive restaurant subscription.")
+    sub = get_synced_subscription(restaurant)
+    if sub is not None and sub.status in INACTIVE_SUBSCRIPTION_STATUSES:
+        raise PermissionDenied("Ordering is disabled because this restaurant's trial or subscription has ended.")
 
     request_hash = compute_request_hash(qr_token, validated_payload)
     if idempotency_key:
