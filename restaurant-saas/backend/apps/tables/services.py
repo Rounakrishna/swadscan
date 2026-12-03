@@ -1,13 +1,24 @@
 from io import BytesIO
+from urllib.parse import urlparse
 
 import qrcode
 from django.conf import settings
 from qrcode.image.svg import SvgPathImage
 
 
-def build_menu_qr_url(qr_token: str) -> str:
-    base = settings.PUBLIC_MENU_BASE_URL.rstrip("/")
-    return f"{base}/{qr_token}"
+def build_menu_qr_url(qr_token: str, request=None) -> str:
+    configured = settings.PUBLIC_MENU_BASE_URL.rstrip("/")
+    if request is not None and "localhost:5173" in configured:
+        origin = request.headers.get("Origin") or ""
+        if not origin:
+            referer = request.headers.get("Referer") or ""
+            if referer:
+                parsed = urlparse(referer)
+                if parsed.scheme and parsed.netloc:
+                    origin = f"{parsed.scheme}://{parsed.netloc}"
+        if origin:
+            return f"{origin.rstrip('/')}/m/{qr_token}"
+    return f"{configured}/{qr_token}"
 
 
 def generate_qr_svg(target_url: str) -> str:

@@ -89,7 +89,7 @@ class DiningTableViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):
     @action(detail=True, methods=["get"], url_path="qr-svg")
     def qr_svg(self, request, pk=None):
         table = self.get_object()
-        svg_xml = generate_qr_svg(build_menu_qr_url(table.qr_token))
+        svg_xml = generate_qr_svg(build_menu_qr_url(table.qr_token, request=request))
         response = HttpResponse(svg_xml, content_type="image/svg+xml")
         if request.query_params.get("download") in {"1", "true"}:
             filename = f"table-{table.table_number}-qr.svg".replace(" ", "_")
