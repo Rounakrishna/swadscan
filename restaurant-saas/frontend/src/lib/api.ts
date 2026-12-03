@@ -1,19 +1,9 @@
-const runtimeOriginApi =
-  typeof window !== "undefined"
-    ? `${window.location.protocol}//${window.location.hostname}:8000/api/v1`
-    : "http://localhost:8000/api/v1";
-
-const runtimeOriginWs =
-  typeof window !== "undefined"
-    ? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.hostname}:8000/ws`
-    : "ws://localhost:8000/ws";
-
-const defaultApiBase = import.meta.env.DEV ? "/api/v1" : runtimeOriginApi;
+const defaultApiBase = "/api/v1";
 
 const defaultWsBase =
-  import.meta.env.DEV && typeof window !== "undefined"
+  typeof window !== "undefined"
     ? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`
-    : runtimeOriginWs;
+    : "ws://localhost/ws";
 
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || defaultApiBase;
