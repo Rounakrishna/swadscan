@@ -31,7 +31,12 @@ export default function LoginPage() {
         navigate("/dashboard/orders");
       }
     } catch (err) {
-      const msg = err instanceof ApiError ? err.message : "Unable to sign in.";
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof TypeError
+          ? "Cannot connect to backend API. Ensure Daphne is running on port 8000."
+          : "Unable to sign in.";
       setErrorMsg(msg);
     } finally {
       setSubmitting(false);

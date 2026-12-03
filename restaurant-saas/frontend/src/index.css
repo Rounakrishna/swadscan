@@ -3,27 +3,35 @@
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* SwadScan Brand Palette — Light (Warm Hospitality + macOS Clarity) */
+  /* SwadScan Warm Modernist Palette — Light Mode */
   --bg-page: #faf8f3;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-vibrancy: rgba(250, 248, 243, 0.8);
-  --bg-sidebar: rgba(255, 255, 255, 0.78);
-  --bg-subtle: #f2efe7;
-  --bg-hover: #e7e2d6;
+  --bg-vibrancy: rgba(250, 248, 243, 0.86);
+  --bg-sidebar: #0b0b0d;
+  --bg-subtle: #f4efe8;
+  --bg-hover: #ebe3d8;
+
+  /* Architectural Dark Shell Tokens */
+  --shell-bg: #0b0b0d;
+  --shell-surface: #141417;
+  --shell-border: rgba(255, 255, 255, 0.08);
+  --shell-text: #ffffff;
+  --shell-muted: #9a948e;
 
   --text-primary: #151515;
-  --text-secondary: #484846;
-  --text-muted: #76746e;
+  --text-secondary: #58524c;
+  --text-muted: #7c756e;
 
-  --border-color: rgba(21, 21, 21, 0.08);
-  --border-strong: rgba(21, 21, 21, 0.16);
+  /* Pale Sand hairline boundary per Warm Modernist spec */
+  --border-color: #efe6dd;
+  --border-strong: #dfd2c5;
 
   --accent: #f5a623;
   --accent-hover: #e09112;
   --accent-ink: #151515;
-  --accent-soft: rgba(245, 166, 35, 0.15);
-  --accent-text: #9e6200;
+  --accent-soft: rgba(245, 166, 35, 0.14);
+  --accent-text: #964900;
 
   --success: #22a06b;
   --success-soft: rgba(34, 160, 107, 0.13);
@@ -34,12 +42,12 @@
   --info: #0284c7;
   --info-soft: rgba(2, 132, 199, 0.12);
 
-  --shadow-sm: 0 1px 2px rgba(21, 21, 21, 0.04), 0 1px 3px rgba(21, 21, 21, 0.03);
-  --shadow-md: 0 10px 30px -6px rgba(21, 21, 21, 0.08), 0 2px 8px rgba(21, 21, 21, 0.04);
-  --shadow-lg: 0 24px 56px -12px rgba(21, 21, 21, 0.18), 0 4px 16px rgba(21, 21, 21, 0.06);
-  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --shadow-sm: 0 1px 2px rgba(21, 21, 21, 0.04);
+  --shadow-md: 0 8px 24px -4px rgba(36, 36, 36, 0.06), 0 2px 6px -1px rgba(245, 166, 35, 0.05);
+  --shadow-lg: 0 20px 44px -12px rgba(5, 5, 5, 0.16), 0 0 0 1px var(--border-color);
+  --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.72);
 
-  --radius-sm: 10px;
+  --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 18px;
   --radius-full: 9999px;
@@ -47,18 +55,24 @@
 }
 
 [data-theme="dark"] {
-  /* SwadScan Brand Palette — Deep Black & Charcoal (macOS Sequoia Pro Dark) */
+  /* SwadScan Deep Charcoal Palette — Dark Mode */
   --bg-page: #151515;
   --bg-surface: #222222;
   --bg-elevated: #2a2a2c;
-  --bg-vibrancy: rgba(21, 21, 21, 0.78);
-  --bg-sidebar: rgba(28, 28, 30, 0.84);
+  --bg-vibrancy: rgba(21, 21, 21, 0.84);
+  --bg-sidebar: #0d0d0f;
   --bg-subtle: #2c2c2e;
   --bg-hover: #3a3a3c;
 
+  --shell-bg: #0d0d0f;
+  --shell-surface: #18181b;
+  --shell-border: rgba(255, 255, 255, 0.09);
+  --shell-text: #ffffff;
+  --shell-muted: #9a9a9e;
+
   --text-primary: #ffffff;
   --text-secondary: #d1d1d6;
-  --text-muted: #8e8e93;
+  --text-muted: #919196;
 
   --border-color: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.18);
@@ -79,7 +93,7 @@
   --info-soft: rgba(90, 200, 250, 0.16);
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 12px 32px -6px rgba(0, 0, 0, 0.55);
+  --shadow-md: 0 12px 30px -6px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 28px 64px -12px rgba(0, 0, 0, 0.72);
   --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
@@ -91,6 +105,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: hidden;
 }
 
 body {
@@ -99,6 +114,7 @@ body {
   background: var(--bg-page);
   color: var(--text-primary);
   line-height: 1.5;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.22s var(--spring), color 0.22s var(--spring);
@@ -201,7 +217,7 @@ button, input, select, textarea {
   border-radius: var(--radius-sm);
 }
 
-/* Apple-grade Buttons */
+/* SaaS Action Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -220,7 +236,7 @@ button, input, select, textarea {
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -230,9 +246,9 @@ button, input, select, textarea {
 
 .btn-sm {
   padding: 0.4rem 0.8rem;
-  min-height: 32px;
+  min-height: 34px;
   font-size: 0.8125rem;
-  border-radius: 9px;
+  border-radius: 8px;
 }
 
 .btn-lg {
@@ -250,7 +266,7 @@ button, input, select, textarea {
 
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
-  box-shadow: 0 6px 18px -4px rgba(245, 166, 35, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 18px -4px rgba(245, 166, 35, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .btn-secondary {
@@ -262,6 +278,7 @@ button, input, select, textarea {
 
 .btn-secondary:hover:not(:disabled) {
   background: var(--bg-subtle);
+  border-color: var(--accent);
 }
 
 .btn-ghost {
@@ -323,7 +340,7 @@ button, input, select, textarea {
 
 .input:focus, .select:focus, .textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3.5px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .field-label {
@@ -334,13 +351,13 @@ button, input, select, textarea {
   margin-bottom: 0.35rem;
 }
 
-/* macOS / iOS Segmented Control */
+/* Segmented Control */
 .segmented {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
   max-width: 100%;
@@ -354,7 +371,7 @@ button, input, select, textarea {
   font-size: 0.8125rem;
   font-weight: 600;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 7px;
   cursor: pointer;
   white-space: nowrap;
   transition: background-color 0.18s var(--spring), color 0.18s ease, box-shadow 0.18s ease;
@@ -367,10 +384,10 @@ button, input, select, textarea {
 .segmented-item.is-active {
   background: var(--bg-surface);
   color: var(--text-primary);
-  box-shadow: 0 1px 3px rgba(21, 21, 21, 0.12), 0 0 0 0.5px var(--border-color);
+  box-shadow: 0 1px 3px rgba(21, 21, 21, 0.1), 0 0 0 0.5px var(--border-color);
 }
 
-/* Horizontal Scroll Rail (iOS category pills) */
+/* Horizontal Scroll Rail */
 .scroll-rail {
   display: flex;
   gap: 8px;
@@ -384,7 +401,87 @@ button, input, select, textarea {
   display: none;
 }
 
-/* Responsive iOS Sheet Presentation for Modals */
+/* Responsive Shell & Dashboard Layouts */
+.dashboard-shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg-page);
+}
+
+.desktop-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--shell-bg);
+  color: var(--shell-text);
+  border-right: 1px solid var(--shell-border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.dashboard-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-main {
+  padding: 24px 28px 36px;
+  flex: 1;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.dashboard-split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.mobile-menu-btn,
+.mobile-only-close,
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .desktop-sidebar {
+    display: none;
+  }
+  .mobile-menu-btn,
+  .mobile-only-close {
+    display: inline-flex;
+  }
+  .dashboard-main {
+    padding: 18px 18px 28px;
+  }
+  .dashboard-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .dashboard-main {
+    padding: 16px 14px calc(84px + env(safe-area-inset-bottom));
+  }
+  .mobile-bottom-nav {
+    display: grid;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -6px 24px rgba(21, 21, 21, 0.08);
+  }
+}
+
+/* Responsive Sheet Presentation for Modals */
 .modal-backdrop {
   position: fixed;
   inset: 0;

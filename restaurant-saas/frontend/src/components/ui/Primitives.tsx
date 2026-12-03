@@ -273,33 +273,45 @@ export function StatCard({
   value,
   sublabel,
   icon,
+  tone = "accent",
 }: {
   label: string;
   value: string | number;
   sublabel?: string;
   icon?: React.ReactNode;
+  tone?: "accent" | "success" | "warning" | "danger" | "info";
 }) {
+  const iconTone: Record<string, { bg: string; color: string }> = {
+    accent: { bg: "var(--accent-soft)", color: "var(--accent-text)" },
+    success: { bg: "var(--success-soft)", color: "var(--success)" },
+    warning: { bg: "var(--warning-soft)", color: "var(--warning)" },
+    danger: { bg: "var(--danger-soft)", color: "var(--danger)" },
+    info: { bg: "var(--info-soft)", color: "var(--info)" },
+  };
+  const ic = iconTone[tone] || iconTone.accent;
+
   return (
-    <div className="card card-interactive" style={{ padding: 20 }}>
+    <div className="card card-interactive" style={{ padding: "18px 20px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-        <div>
-          <div style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--text-muted)" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "var(--text-muted)", letterSpacing: "0.02em", textTransform: "uppercase" }}>
             {label}
           </div>
           <div
             className="mono num"
             style={{
-              fontSize: "1.65rem",
+              fontSize: "1.6rem",
               fontWeight: 700,
               marginTop: 6,
               color: "var(--text-primary)",
               letterSpacing: "-0.03em",
+              lineHeight: 1.15,
             }}
           >
             {value}
           </div>
           {sublabel && (
-            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: 5 }}>
+            <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: 6 }}>
               {sublabel}
             </div>
           )}
@@ -307,11 +319,11 @@ export function StatCard({
         {icon && (
           <div
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              background: "var(--accent-soft)",
-              color: "var(--accent-text)",
+              width: 38,
+              height: 38,
+              borderRadius: 10,
+              background: ic.bg,
+              color: ic.color,
               display: "grid",
               placeItems: "center",
               flexShrink: 0,

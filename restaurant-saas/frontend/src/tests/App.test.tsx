@@ -9,6 +9,7 @@ import LandingPage from "../pages/LandingPage";
 import LoginPage from "../pages/auth/LoginPage";
 import SuperAdminConsolePage from "../pages/admin/SuperAdminConsolePage";
 import CustomerMenuPage from "../pages/customer/CustomerMenuPage";
+import OverviewAnalyticsPage from "../pages/dashboard/OverviewAnalyticsPage";
 
 function renderWithProviders(ui: React.ReactElement, initialEntries = ["/"]) {
   return render(
@@ -366,6 +367,176 @@ describe("DinePulse Frontend Core Flows", () => {
 
     await waitFor(() => {
       expect(deleteCalled).toBe(true);
+    });
+  });
+
+  it("renders redesigned main Overview Dashboard with real analytics, live orders, and table occupancy", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/auth/refresh/")) {
+        return { ok: true, status: 200, json: async () => ({ access: "mock-jwt-token" }) } as Response;
+      }
+      if (url.includes("/auth/me/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: "u-1",
+            email: "owner@saffron.demo",
+            full_name: "Maya Lin",
+            phone: "",
+            is_platform_admin: false,
+            is_active: true,
+            created_at: "2026-11-01T10:00:00Z",
+            memberships: [
+              {
+                id: "m-1",
+                restaurant_id: "r-1",
+                restaurant_name: "Saffron & Ember",
+                restaurant_slug: "saffron-ember",
+                currency: "USD",
+                currency_symbol: "$",
+                role: "OWNER",
+                is_default: true,
+                is_active: true,
+                subscription_status: "ACTIVE",
+              },
+            ],
+          }),
+        } as Response;
+      }
+      if (url.includes("/analytics/summary/?days=1")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            period_days: 1,
+            total_orders: 3,
+            completed_orders: 2,
+            cancelled_orders: 0,
+            gross_revenue: "145.50",
+            average_order_value: "48.50",
+            status_breakdown: [],
+            daily_revenue: [{ date: "2026-12-02", orders: 3, revenue: "145.50" }],
+            top_items: [],
+            peak_hours: [{ hour: 19, orders: 3 }],
+          }),
+        } as Response;
+      }
+      if (url.includes("/analytics/summary/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            period_days: 30,
+            total_orders: 24,
+            completed_orders: 20,
+            cancelled_orders: 1,
+            gross_revenue: "1240.00",
+            average_order_value: "53.91",
+            status_breakdown: [],
+            daily_revenue: [
+              { date: "2026-12-01", orders: 10, revenue: "480.00" },
+              { date: "2026-12-02", orders: 14, revenue: "760.00" },
+            ],
+            top_items: [{ item_name: "Woodfire Pizza", quantity_sold: 18, revenue: "414.00" }],
+            peak_hours: [{ hour: 20, orders: 9 }],
+          }),
+        } as Response;
+      }
+      if (url.includes("/orders/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            count: 1,
+            next: null,
+            previous: null,
+            results: [
+              {
+                id: "ord-1",
+                restaurant: "r-1",
+                table: "tbl-1",
+                table_number: "T-01",
+                order_number: "ORD-2001",
+                public_token: "pub-2001",
+                status: "PENDING",
+                customer_name: "Alex",
+                customer_phone: "",
+                special_instructions: "",
+                currency_snapshot: "USD",
+                subtotal_amount: "40.00",
+                tax_amount: "4.00",
+                service_charge_amount: "0.00",
+                total_amount: "44.00",
+                confirmed_at: null,
+                preparing_at: null,
+                ready_at: null,
+                served_at: null,
+                cancelled_at: null,
+                cancellation_reason: "",
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+                items: [
+                  {
+                    id: "oi-1",
+                    menu_item: "mi-1",
+                    item_name_snapshot: "Woodfire Pizza",
+                    unit_price_snapshot: "20.00",
+                    quantity: 2,
+                    notes: "",
+                    line_total: "40.00",
+                    addons: [],
+                  },
+                ],
+              },
+            ],
+          }),
+        } as Response;
+      }
+      if (url.includes("/tables/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            count: 2,
+            next: null,
+            previous: null,
+            results: [
+              {
+                id: "tbl-1",
+                restaurant: "r-1",
+                table_number: "T-01",
+                section: "Main Hall",
+                capacity: 4,
+                qr_token: "tok-1",
+                qr_rotated_at: "2026-12-01T10:00:00Z",
+                is_active: true,
+              },
+              {
+                id: "tbl-2",
+                restaurant: "r-1",
+                table_number: "T-02",
+                section: "Patio",
+                capacity: 2,
+                qr_token: "tok-2",
+                qr_rotated_at: "2026-12-01T10:00:00Z",
+                is_active: true,
+              },
+            ],
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+
+    renderWithProviders(<OverviewAnalyticsPage />, ["/dashboard/overview"]);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Today's Revenue/i)).toBeInTheDocument();
+      expect(screen.getByText("$145.50")).toBeInTheDocument();
+      expect(screen.getByText(/1 of 2 active tables currently serving dine-in orders/i)).toBeInTheDocument();
+      expect(screen.getByText("Woodfire Pizza")).toBeInTheDocument();
     });
   });
 });

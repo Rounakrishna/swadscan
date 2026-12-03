@@ -1,8 +1,17 @@
+const defaultApiBase = import.meta.env.DEV
+  ? "/api/v1"
+  : "http://localhost:8000/api/v1";
+
+const defaultWsBase =
+  import.meta.env.DEV && typeof window !== "undefined"
+    ? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws`
+    : "ws://localhost:8000/ws";
+
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+  import.meta.env.VITE_API_BASE_URL || defaultApiBase;
 
 export const WS_BASE_URL =
-  import.meta.env.VITE_WS_BASE_URL || "ws://localhost:8000/ws";
+  import.meta.env.VITE_WS_BASE_URL || defaultWsBase;
 
 let inMemoryAccessToken: string | null = null;
 let selectedRestaurantId: string | null = null;
