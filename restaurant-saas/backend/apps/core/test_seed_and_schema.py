@@ -14,6 +14,9 @@ class SeedDemoAndOpenAPITests(APITestCase):
 
         self.assertEqual(SubscriptionPlan.objects.count(), 4)
         self.assertTrue(SubscriptionPlan.objects.filter(code="trial", trial_days=7).exists())
+        self.assertTrue(SubscriptionPlan.objects.filter(code="essential", monthly_price="499.00", max_tables=5).exists())
+        self.assertTrue(SubscriptionPlan.objects.filter(code="growth", monthly_price="799.00", is_recommended=True).exists())
+        self.assertTrue(SubscriptionPlan.objects.filter(code="custom-digital-solutions", is_custom=True).exists())
         self.assertEqual(Restaurant.objects.count(), 2)
         self.assertTrue(User.objects.filter(email="admin@dinepulse.io", is_platform_admin=True).exists())
         self.assertEqual(Order.objects.count(), 2)

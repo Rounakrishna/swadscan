@@ -4,6 +4,24 @@ export function formatMoney(amount: string | number, symbol = "$"): string {
   return `${symbol}${numeric.toFixed(2)}`;
 }
 
+export function formatPlanPrice(amount: string | number, symbol = "₹"): string {
+  const numeric = typeof amount === "number" ? amount : parseFloat(amount || "0");
+  if (Number.isNaN(numeric)) return `${symbol}0`;
+  return Number.isInteger(numeric)
+    ? `${symbol}${numeric.toLocaleString("en-IN")}`
+    : `${symbol}${numeric.toFixed(2)}`;
+}
+
+export function currencySymbolFor(code?: string): string {
+  if (!code) return "₹";
+  const upper = code.toUpperCase();
+  if (upper === "INR") return "₹";
+  if (upper === "USD") return "$";
+  if (upper === "EUR") return "€";
+  if (upper === "GBP") return "£";
+  return `${upper} `;
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);

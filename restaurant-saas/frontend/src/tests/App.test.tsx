@@ -10,6 +10,7 @@ import LoginPage from "../pages/auth/LoginPage";
 import SuperAdminConsolePage from "../pages/admin/SuperAdminConsolePage";
 import CustomerMenuPage from "../pages/customer/CustomerMenuPage";
 import OverviewAnalyticsPage from "../pages/dashboard/OverviewAnalyticsPage";
+import SubscriptionPage from "../pages/dashboard/SubscriptionPage";
 
 function renderWithProviders(ui: React.ReactElement, initialEntries = ["/"]) {
   return render(
@@ -326,12 +327,18 @@ describe("DinePulse Frontend Core Flows", () => {
                 monthly_price: "0.00",
                 yearly_price: "0.00",
                 trial_days: 7,
-                max_tables: 10,
+                max_tables: 5,
                 max_menu_items: 50,
-                max_staff: 6,
+                max_staff: 5,
+                weekly_scan_limit: 500,
+                customer_data_enabled: false,
                 whatsapp_notifications_enabled: true,
                 kds_enabled: true,
                 analytics_enabled: true,
+                is_recommended: false,
+                is_custom: false,
+                badge_text: "7-DAY FREE TRIAL",
+                features: [],
                 is_active: true,
                 sort_order: 0,
               },
@@ -537,6 +544,181 @@ describe("DinePulse Frontend Core Flows", () => {
       expect(screen.getByText("$145.50")).toBeInTheDocument();
       expect(screen.getByText(/1 of 2 active tables currently serving dine-in orders/i)).toBeInTheDocument();
       expect(screen.getByText("Woodfire Pizza")).toBeInTheDocument();
+    });
+  });
+
+  it("renders all 4 SwadScan subscription plans (7-day trial, ₹499, ₹799, custom digital solutions)", async () => {
+    const fourPlans = [
+      {
+        id: "p-trial",
+        code: "trial",
+        name: "7-Day Trial",
+        description: "Free 7-day onboarding trial",
+        monthly_price: "0.00",
+        yearly_price: "0.00",
+        trial_days: 7,
+        max_tables: 5,
+        max_menu_items: 50,
+        max_staff: 5,
+        weekly_scan_limit: 500,
+        customer_data_enabled: false,
+        whatsapp_notifications_enabled: true,
+        kds_enabled: true,
+        analytics_enabled: true,
+        is_recommended: false,
+        is_custom: false,
+        badge_text: "7-DAY FREE TRIAL",
+        features: [{ label: "QR codes for up to 5 tables", included: true }],
+        is_active: true,
+        sort_order: 0,
+      },
+      {
+        id: "p-ess",
+        code: "essential",
+        name: "Essential",
+        description: "Everything you need to take your restaurant menu digital.",
+        monthly_price: "499.00",
+        yearly_price: "4990.00",
+        trial_days: 0,
+        max_tables: 5,
+        max_menu_items: 100,
+        max_staff: 6,
+        weekly_scan_limit: 500,
+        customer_data_enabled: false,
+        whatsapp_notifications_enabled: true,
+        kds_enabled: true,
+        analytics_enabled: true,
+        is_recommended: false,
+        is_custom: false,
+        badge_text: "",
+        features: [
+          { label: "500 customer scans per week", included: true },
+          { label: "Customer details collection not available", included: false },
+        ],
+        is_active: true,
+        sort_order: 1,
+      },
+      {
+        id: "p-growth",
+        code: "growth",
+        name: "Growth",
+        description: "More reach, more insights and deeper customer engagement.",
+        monthly_price: "799.00",
+        yearly_price: "7990.00",
+        trial_days: 0,
+        max_tables: 25,
+        max_menu_items: 250,
+        max_staff: 25,
+        weekly_scan_limit: 2000,
+        customer_data_enabled: true,
+        whatsapp_notifications_enabled: true,
+        kds_enabled: true,
+        analytics_enabled: true,
+        is_recommended: true,
+        is_custom: false,
+        badge_text: "RECOMMENDED",
+        features: [
+          { label: "QR codes for up to 25 tables", included: true },
+          { label: "Customer details collection enabled", included: true },
+        ],
+        is_active: true,
+        sort_order: 2,
+      },
+      {
+        id: "p-custom",
+        code: "custom-digital-solutions",
+        name: "Custom Digital Solutions",
+        description: "Build a stronger online presence with customized digital services.",
+        monthly_price: "0.00",
+        yearly_price: "0.00",
+        trial_days: 0,
+        max_tables: 200,
+        max_menu_items: 1500,
+        max_staff: 150,
+        weekly_scan_limit: 10000,
+        customer_data_enabled: true,
+        whatsapp_notifications_enabled: true,
+        kds_enabled: true,
+        analytics_enabled: true,
+        is_recommended: false,
+        is_custom: true,
+        badge_text: "MADE FOR YOUR BRAND",
+        features: [{ label: "Website Design & Development", included: true }],
+        is_active: true,
+        sort_order: 3,
+      },
+    ];
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/auth/refresh/")) {
+        return { ok: true, status: 200, json: async () => ({ access: "mock-jwt" }) } as Response;
+      }
+      if (url.includes("/auth/me/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: "u-1",
+            email: "owner@saffron.demo",
+            full_name: "Maya Lin",
+            phone: "",
+            is_platform_admin: false,
+            is_active: true,
+            created_at: "2026-11-01T10:00:00Z",
+            memberships: [
+              {
+                id: "m-1",
+                restaurant_id: "r-1",
+                restaurant_name: "Saffron & Ember",
+                restaurant_slug: "saffron-ember",
+                currency: "INR",
+                currency_symbol: "₹",
+                role: "OWNER",
+                is_default: true,
+                is_active: true,
+                subscription_status: "ACTIVE",
+              },
+            ],
+          }),
+        } as Response;
+      }
+      if (url.includes("/subscriptions/current/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: "sub-1",
+            restaurant: "r-1",
+            plan: fourPlans[1],
+            status: "ACTIVE",
+            billing_cycle: "MONTHLY",
+            current_period_start: "2026-12-01T10:00:00Z",
+            current_period_end: "2026-12-31T10:00:00Z",
+            trial_ends_at: null,
+            cancel_at_period_end: false,
+            usage: { tables: 2, menu_items: 10, staff: 2 },
+            invoices: [],
+          }),
+        } as Response;
+      }
+      if (url.includes("/subscriptions/plans/")) {
+        return { ok: true, status: 200, json: async () => fourPlans } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+
+    renderWithProviders(<SubscriptionPage />, ["/dashboard/subscription"]);
+
+    await waitFor(() => {
+      expect(screen.getByText("7-Day Trial")).toBeInTheDocument();
+      expect(screen.getAllByText("Essential").length).toBeGreaterThan(0);
+      expect(screen.getByText("₹499")).toBeInTheDocument();
+      expect(screen.getByText("Growth")).toBeInTheDocument();
+      expect(screen.getByText("₹799")).toBeInTheDocument();
+      expect(screen.getByText("RECOMMENDED")).toBeInTheDocument();
+      expect(screen.getByText("Custom Digital Solutions")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Discuss Your Project/i })).toBeInTheDocument();
     });
   });
 });

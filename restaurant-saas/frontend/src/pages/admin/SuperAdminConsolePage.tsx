@@ -16,7 +16,7 @@ import { Badge, Modal, SegmentedControl, SkeletonList, StatCard, ThemeToggle } f
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ApiError, apiRequest } from "../../lib/api";
-import { formatDateTime, formatMoney } from "../../lib/format";
+import { formatDateTime, formatMoney, formatPlanPrice } from "../../lib/format";
 import type {
   AuditLogEntry,
   NotificationLogEntry,
@@ -312,13 +312,13 @@ export default function SuperAdminConsolePage() {
             />
             <StatCard
               label="Estimated MRR"
-              value={formatMoney(overview.estimated_mrr, "$")}
-              sublabel={`${overview.active_subscriptions} paying/trial`}
+              value={formatPlanPrice(overview.estimated_mrr, "₹")}
+              sublabel={`${overview.active_subscriptions} active/trial accounts`}
               icon={<DollarSign size={18} />}
             />
             <StatCard
               label="Platform GMV"
-              value={formatMoney(overview.platform_gmv, "$")}
+              value={formatMoney(overview.platform_gmv, "₹")}
               sublabel={`${overview.total_orders} total orders`}
               icon={<ShoppingBag size={18} />}
             />
@@ -429,25 +429,36 @@ export default function SuperAdminConsolePage() {
             </table>
           </div>
         ) : tab === "PLANS" ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 16 }}>
             {plans.map((p) => (
-              <div key={p.id} className="card" style={{ padding: 18, display: "grid", gap: 8 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div
+                key={p.id}
+                className="card"
+                style={{
+                  padding: 18,
+                  display: "grid",
+                  gap: 10,
+                  borderColor: p.is_recommended ? "var(--accent)" : undefined,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                   <strong>{p.name}</strong>
-                  <Badge tone={p.trial_days > 0 ? "accent" : p.is_active ? "success" : "danger"}>
-                    {p.trial_days > 0 ? `${p.trial_days}d trial` : p.code}
+                  <Badge tone={p.is_recommended || p.trial_days > 0 ? "accent" : p.is_custom ? "info" : p.is_active ? "success" : "danger"}>
+                    {p.badge_text || (p.trial_days > 0 ? `${p.trial_days}d trial` : p.code)}
                   </Badge>
                 </div>
                 <div className="mono" style={{ fontSize: "1.25rem", fontWeight: 700 }}>
                   {p.trial_days > 0
                     ? `Free · ${p.trial_days} days`
-                    : `${formatMoney(p.monthly_price, "$")}/mo · ${formatMoney(p.yearly_price, "$")}/yr`}
+                    : p.is_custom
+                    ? "Custom Quote"
+                    : `${formatPlanPrice(p.monthly_price, "₹")}/mo · ${formatPlanPrice(p.yearly_price, "₹")}/yr`}
                 </div>
                 {p.description && (
                   <div style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>{p.description}</div>
                 )}
-                <div style={{ fontSize: "0.84rem", color: "var(--text-secondary)" }}>
-                  Limits: {p.max_tables} tables · {p.max_menu_items} dishes · {p.max_staff} staff
+                <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                  Limits: {p.max_tables} tables · {p.weekly_scan_limit.toLocaleString("en-IN")} scans/wk · {p.max_menu_items} dishes · {p.max_staff} staff
                 </div>
               </div>
             ))}
@@ -538,7 +549,9 @@ export default function SuperAdminConsolePage() {
                 <option key={p.id} value={p.id}>
                   {p.trial_days > 0
                     ? `${p.name} (Free · ${p.trial_days} days)`
-                    : `${p.name} ($${p.monthly_price}/mo)`}
+                    : p.is_custom
+                    ? `${p.name} (Custom Quote)`
+                    : `${p.name} (${formatPlanPrice(p.monthly_price, "₹")}/mo)`}
                 </option>
               ))}
             </select>
@@ -580,7 +593,9 @@ export default function SuperAdminConsolePage() {
                 <option key={p.id} value={p.id}>
                   {p.trial_days > 0
                     ? `${p.name} (Free · ${p.trial_days} days)`
-                    : `${p.name} ($${p.monthly_price}/mo)`}
+                    : p.is_custom
+                    ? `${p.name} (Custom Quote)`
+                    : `${p.name} (${formatPlanPrice(p.monthly_price, "₹")}/mo)`}
                 </option>
               ))}
             </select>

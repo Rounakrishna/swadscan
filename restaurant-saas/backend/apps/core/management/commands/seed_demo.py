@@ -10,6 +10,7 @@ from apps.audit.services import record_audit_log
 from apps.menu.models import AddonGroup, AddonOption, Category, DietaryType, MenuItem, SelectionType
 from apps.orders.models import Order, OrderStatus
 from apps.orders.services import place_public_order, transition_order_status
+from apps.subscriptions.catalog import apply_swadscan_plan_specs
 from apps.subscriptions.models import (
     BillingCycle,
     RestaurantSubscription,
@@ -29,71 +30,9 @@ class Command(BaseCommand):
         now = timezone.now()
 
         # 1. SaaS Subscription Plans
-        trial_plan, _ = SubscriptionPlan.objects.update_or_create(
-            code="trial",
-            defaults={
-                "name": "7-Day Trial",
-                "description": "Free 7-day onboarding trial with full QR ordering, KDS, and WhatsApp alerts.",
-                "monthly_price": Decimal("0.00"),
-                "yearly_price": Decimal("0.00"),
-                "trial_days": 7,
-                "max_tables": 10,
-                "max_menu_items": 50,
-                "max_staff": 6,
-                "whatsapp_notifications_enabled": True,
-                "kds_enabled": True,
-                "analytics_enabled": True,
-                "sort_order": 0,
-            },
-        )
-        starter, _ = SubscriptionPlan.objects.update_or_create(
-            code="starter",
-            defaults={
-                "name": "Starter",
-                "description": "Essential QR ordering for cafes and single-hall bistros.",
-                "monthly_price": Decimal("29.00"),
-                "yearly_price": Decimal("290.00"),
-                "max_tables": 10,
-                "max_menu_items": 50,
-                "max_staff": 6,
-                "whatsapp_notifications_enabled": True,
-                "kds_enabled": True,
-                "analytics_enabled": True,
-                "sort_order": 1,
-            },
-        )
-        growth, _ = SubscriptionPlan.objects.update_or_create(
-            code="growth",
-            defaults={
-                "name": "Growth",
-                "description": "Full Kitchen Display, WhatsApp alerts, and analytics for busy dining rooms.",
-                "monthly_price": Decimal("79.00"),
-                "yearly_price": Decimal("790.00"),
-                "max_tables": 40,
-                "max_menu_items": 250,
-                "max_staff": 25,
-                "whatsapp_notifications_enabled": True,
-                "kds_enabled": True,
-                "analytics_enabled": True,
-                "sort_order": 2,
-            },
-        )
-        SubscriptionPlan.objects.update_or_create(
-            code="enterprise",
-            defaults={
-                "name": "Enterprise",
-                "description": "Multi-venue scale with expanded staff, table, and menu capacity.",
-                "monthly_price": Decimal("199.00"),
-                "yearly_price": Decimal("1990.00"),
-                "max_tables": 200,
-                "max_menu_items": 1500,
-                "max_staff": 150,
-                "whatsapp_notifications_enabled": True,
-                "kds_enabled": True,
-                "analytics_enabled": True,
-                "sort_order": 3,
-            },
-        )
+        plans_map = apply_swadscan_plan_specs(SubscriptionPlan)
+        trial_plan = plans_map["trial"]
+        growth = plans_map["growth"]
 
         # 2. SaaS Super Admin
         super_admin, created = User.objects.get_or_create(

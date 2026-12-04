@@ -32,25 +32,29 @@ class SubscriptionAndSuperAdminTests(APITestCase):
             email="mgr@sub.test", password="Password123!", full_name="Manager"
         )
 
-        self.starter = SubscriptionPlan.objects.create(
+        self.starter, _ = SubscriptionPlan.objects.update_or_create(
             code="starter",
-            name="Starter",
-            monthly_price=Decimal("29.00"),
-            yearly_price=Decimal("290.00"),
-            max_tables=1,
-            max_menu_items=10,
-            max_staff=5,
-            sort_order=1,
+            defaults={
+                "name": "Starter",
+                "monthly_price": Decimal("29.00"),
+                "yearly_price": Decimal("290.00"),
+                "max_tables": 1,
+                "max_menu_items": 10,
+                "max_staff": 5,
+                "sort_order": 1,
+            },
         )
-        self.growth = SubscriptionPlan.objects.create(
+        self.growth, _ = SubscriptionPlan.objects.update_or_create(
             code="growth",
-            name="Growth",
-            monthly_price=Decimal("79.00"),
-            yearly_price=Decimal("790.00"),
-            max_tables=25,
-            max_menu_items=200,
-            max_staff=20,
-            sort_order=2,
+            defaults={
+                "name": "Growth",
+                "monthly_price": Decimal("799.00"),
+                "yearly_price": Decimal("7990.00"),
+                "max_tables": 25,
+                "max_menu_items": 200,
+                "max_staff": 20,
+                "sort_order": 2,
+            },
         )
 
         self.r1 = Restaurant.objects.create(name="R1", slug="r1-sub")
@@ -86,7 +90,7 @@ class SubscriptionAndSuperAdminTests(APITestCase):
         self.assertEqual(up.status_code, 200)
         self.assertEqual(up.data["plan"]["code"], "growth")
         self.assertEqual(SubscriptionInvoice.objects.for_tenant(self.r1).count(), 1)
-        self.assertEqual(SubscriptionInvoice.objects.for_tenant(self.r1).first().amount, Decimal("790.00"))
+        self.assertEqual(SubscriptionInvoice.objects.for_tenant(self.r1).first().amount, Decimal("7990.00"))
 
         # Add 2 tables -> cannot downgrade back to Starter (max_tables=1)
         DiningTable.objects.create(restaurant=self.r1, table_number="T-01")
@@ -267,3 +271,30 @@ class SubscriptionAndSuperAdminTests(APITestCase):
         self.assertTrue(
             AuditLog.objects.filter(action="platform.tenant_deleted", resource_id=str(self.r1.pk)).exists()
         )
+
+    def test_four_swadscan_plans_and_custom_digital_solutions_guard(self):
+        codes = list(
+            SubscriptionPlan.objects.filter(
+                code__in=["trial", "essential", "growth", "custom-digital-solutions"]
+            )
+            .order_by("sort_order")
+            .values_list("code", flat=True)
+        )
+        self.assertEqual(codes, ["trial", "essential", "growth", "custom-digital-solutions"])
+
+        essential = SubscriptionPlan.objects.get(code="essential")
+        self.assertEqual(essential.monthly_price, Decimal("499.00"))
+        self.assertEqual(essential.max_tables, 5)
+        self.assertFalse(essential.customer_data_enabled)
+
+        custom = SubscriptionPlan.objects.get(code="custom-digital-solutions")
+        self.assertTrue(custom.is_custom)
+
+        # Owner cannot self-activate custom plan (must contact / be assigned by Super Admin)
+        self.client.force_authenticate(user=self.owner)
+        res = self.client.post(
+            "/api/v1/subscriptions/change-plan/",
+            {"plan_id": str(custom.id), "billing_cycle": BillingCycle.MONTHLY},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)

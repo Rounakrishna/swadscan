@@ -249,6 +249,11 @@ export interface NotificationLogEntry {
   created_at: string;
 }
 
+export interface PlanFeatureItem {
+  label: string;
+  included: boolean;
+}
+
 export interface SubscriptionPlan {
   id: string;
   code: string;
@@ -260,9 +265,15 @@ export interface SubscriptionPlan {
   max_tables: number;
   max_menu_items: number;
   max_staff: number;
+  weekly_scan_limit: number;
+  customer_data_enabled: boolean;
   whatsapp_notifications_enabled: boolean;
   kds_enabled: boolean;
   analytics_enabled: boolean;
+  is_recommended: boolean;
+  is_custom: boolean;
+  badge_text: string;
+  features: PlanFeatureItem[];
   is_active: boolean;
   sort_order: number;
 }

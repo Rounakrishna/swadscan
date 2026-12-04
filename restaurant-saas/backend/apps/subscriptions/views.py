@@ -120,6 +120,16 @@ class ChangeTenantPlanView(APIView):
                 }
             )
 
+        if plan.is_custom:
+            raise ValidationError(
+                {
+                    "plan_id": (
+                        "Custom Digital Solutions is tailored per project. "
+                        "Click Discuss Your Project to request onboarding via SwadScan Admin."
+                    )
+                }
+            )
+
         now = timezone.now()
         resolved_status, resolved_cycle, period_end, trial_ends_at = compute_subscription_period(
             plan, requested_cycle, now=now
@@ -197,7 +207,11 @@ class PlatformOverviewView(APIView):
 
         mrr = ZERO
         for sub in active_subs:
-            if sub.billing_cycle == BillingCycle.TRIAL or sub.plan.trial_days > 0:
+            if (
+                sub.billing_cycle == BillingCycle.TRIAL
+                or sub.plan.trial_days > 0
+                or sub.plan.is_custom
+            ):
                 continue
             if sub.billing_cycle == BillingCycle.YEARLY:
                 mrr = quantize_money(mrr + (sub.plan.yearly_price / Decimal("12.00")))
