@@ -27,3 +27,10 @@ dist-ssr/
 Thumbs.db
 .vscode/
 .idea/
+
+# SSH credentials
+git_shh
+git_shh.pub
+
+# Django logs
+*.log
