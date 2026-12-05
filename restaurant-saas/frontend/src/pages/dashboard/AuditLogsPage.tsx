@@ -37,8 +37,8 @@ export default function AuditLogsPage() {
   return (
     <DashboardShell title="Audit Logs" subtitle="Immutable compliance log of tenant mutations and security events">
       <div style={{ display: "grid", gap: 16 }}>
-        <div style={{ display: "flex", gap: 10, justifyContent: "space-between", flexWrap: "wrap" }}>
-          <div style={{ position: "relative", width: 280 }}>
+        <div className="toolbar-row">
+          <div className="search-input-wrap">
             <Search
               size={15}
               style={{
@@ -73,7 +73,7 @@ export default function AuditLogsPage() {
           />
         ) : (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
+            <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                   <th style={{ padding: "11px 14px" }}>Timestamp</th>
@@ -86,17 +86,17 @@ export default function AuditLogsPage() {
               <tbody>
                 {logs.map((row) => (
                   <tr key={row.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                    <td style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "var(--text-muted)" }}>
+                    <td data-label="Timestamp" style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "var(--text-muted)" }}>
                       {formatDateTime(row.created_at)}
                     </td>
-                    <td style={{ padding: "11px 14px" }}>
+                    <td data-label="Action" style={{ padding: "11px 14px" }}>
                       <Badge tone="info">{row.action}</Badge>
                     </td>
-                    <td style={{ padding: "11px 14px" }}>{row.actor_email_snapshot || "Guest / System"}</td>
-                    <td className="mono" style={{ padding: "11px 14px", fontSize: "0.78rem" }}>
+                    <td data-label="Actor" style={{ padding: "11px 14px" }}>{row.actor_email_snapshot || "Guest / System"}</td>
+                    <td data-label="Resource" className="mono" style={{ padding: "11px 14px", fontSize: "0.78rem" }}>
                       {row.resource_type}
                     </td>
-                    <td className="mono" style={{ padding: "11px 14px", fontSize: "0.75rem", color: "var(--text-secondary)" }}>
+                    <td data-label="Details" className="mono" style={{ padding: "11px 14px", fontSize: "0.75rem", color: "var(--text-secondary)" }}>
                       {JSON.stringify(row.metadata)}
                     </td>
                   </tr>

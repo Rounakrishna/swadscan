@@ -129,7 +129,7 @@ export default function SubscriptionPage() {
               <Badge tone={statusTone(current.status)}>{current.status}</Badge>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 14 }}>
               {[
                 { label: "Dining Tables (QR)", used: current.usage.tables, max: current.plan.max_tables },
                 { label: "Menu Dishes", used: current.usage.menu_items, max: current.plan.max_menu_items },
@@ -177,7 +177,7 @@ export default function SubscriptionPage() {
               />
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(255px, 1fr))", gap: 16 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 255px), 1fr))", gap: 16 }}>
               {plans.map((p) => {
                 const isTrialPlan = p.trial_days > 0;
                 const isCustomPlan = p.is_custom;
@@ -408,7 +408,7 @@ export default function SubscriptionPage() {
               <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>No invoices recorded yet.</p>
             ) : (
               <div style={{ overflowX: "auto" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
+                <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
                   <thead>
                     <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                       <th style={{ padding: "8px 10px" }}>Invoice #</th>
@@ -421,13 +421,13 @@ export default function SubscriptionPage() {
                   <tbody>
                     {current.invoices.map((inv) => (
                       <tr key={inv.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                        <td className="mono" style={{ padding: "8px 10px" }}>{inv.invoice_number}</td>
-                        <td style={{ padding: "8px 10px" }}>{inv.plan_name_snapshot}</td>
-                        <td className="mono" style={{ padding: "8px 10px" }}>
+                        <td data-label="Invoice #" className="mono" style={{ padding: "8px 10px" }}>{inv.invoice_number}</td>
+                        <td data-label="Plan" style={{ padding: "8px 10px" }}>{inv.plan_name_snapshot}</td>
+                        <td data-label="Amount" className="mono" style={{ padding: "8px 10px" }}>
                           {formatMoney(inv.amount, currencySymbolFor(inv.currency))}
                         </td>
-                        <td style={{ padding: "8px 10px" }}><Badge tone="success">{inv.status}</Badge></td>
-                        <td style={{ padding: "8px 10px", color: "var(--text-muted)" }}>{formatDateTime(inv.created_at)}</td>
+                        <td data-label="Status" style={{ padding: "8px 10px" }}><Badge tone="success">{inv.status}</Badge></td>
+                        <td data-label="Date" style={{ padding: "8px 10px", color: "var(--text-muted)" }}>{formatDateTime(inv.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>

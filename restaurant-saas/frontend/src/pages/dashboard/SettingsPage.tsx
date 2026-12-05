@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Save, Shield } from "lucide-react";
 import { DashboardShell } from "../../components/layout/DashboardShell";
+import { RestaurantBrandingSection } from "../../components/settings/RestaurantBrandingSection";
 import { SkeletonList } from "../../components/ui/Primitives";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
@@ -95,10 +96,19 @@ export default function SettingsPage() {
       {loading || !form ? (
         <SkeletonList rows={3} height={100} />
       ) : (
-        <div style={{ display: "grid", gap: 24, maxWidth: 820 }}>
+        <div style={{ display: "grid", gap: 24, maxWidth: 860 }}>
+          <RestaurantBrandingSection
+            settings={form}
+            canEdit={canEdit}
+            onUpdated={(next) => {
+              setForm(next);
+              refreshProfile().catch(() => {});
+            }}
+          />
+
           <form onSubmit={handleSaveSettings} className="card" style={{ padding: 22, display: "grid", gap: 14 }}>
             <h2 style={{ fontSize: "1.1rem" }}>Venue &amp; Ordering Configuration</h2>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
               <div>
                 <label className="field-label" htmlFor="set-name">Restaurant Name</label>
                 <input id="set-name" className="input" disabled={!canEdit} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -164,7 +174,7 @@ export default function SettingsPage() {
               <Shield size={18} style={{ color: "var(--accent)" }} />
               <h2 style={{ fontSize: "1.1rem" }}>Account Security — Change Password</h2>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 12 }}>
               <div>
                 <label className="field-label" htmlFor="old-pw">Current Password</label>
                 <input id="old-pw" type="password" required className="input" value={oldPassword} onChange={(e) => setOldPassword(e.target.value)} />

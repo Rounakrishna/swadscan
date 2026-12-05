@@ -247,13 +247,12 @@ export default function SuperAdminConsolePage() {
   return (
     <div style={{ minHeight: "100vh", background: "var(--bg-page)" }}>
       <header
-        className="glass-bar"
+        className="glass-bar admin-header"
         style={{
           position: "sticky",
           top: 0,
           zIndex: 20,
           borderBottom: "1px solid var(--border-color)",
-          padding: "12px 24px",
         }}
       >
         <div
@@ -301,9 +300,9 @@ export default function SuperAdminConsolePage() {
         </div>
       </header>
 
-      <main style={{ maxWidth: 1360, margin: "0 auto", padding: 24, display: "grid", gap: 22 }}>
+      <main className="admin-main">
         {overview && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 14 }}>
             <StatCard
               label="Restaurants"
               value={overview.total_tenants}
@@ -355,7 +354,7 @@ export default function SuperAdminConsolePage() {
           <SkeletonList rows={4} height={70} />
         ) : tab === "TENANTS" ? (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
+            <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                   <th style={{ padding: "12px 14px" }}>Restaurant</th>
@@ -370,12 +369,12 @@ export default function SuperAdminConsolePage() {
                   const endsAt = t.trial_ends_at || t.current_period_end;
                   return (
                     <tr key={t.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                      <td style={{ padding: "12px 14px" }}>
+                      <td data-label="Restaurant" style={{ padding: "12px 14px" }}>
                         <div style={{ fontWeight: 700 }}>{t.name}</div>
                         <div className="mono" style={{ fontSize: "0.76rem", color: "var(--text-muted)" }}>{t.slug}</div>
                       </td>
-                      <td style={{ padding: "12px 14px" }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <td data-label="Plan & Expiry" style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
                           <Badge tone="accent">{t.current_plan_name}</Badge>
                           <Badge tone={subBadgeTone(t.subscription_status)}>{t.subscription_status}</Badge>
                         </div>
@@ -386,16 +385,16 @@ export default function SuperAdminConsolePage() {
                           </div>
                         )}
                       </td>
-                      <td className="mono" style={{ padding: "12px 14px" }}>
+                      <td data-label="Tables / Orders / Staff" className="mono" style={{ padding: "12px 14px" }}>
                         {t.tables_count} / {t.orders_count} / {t.staff_count}
                       </td>
-                      <td style={{ padding: "12px 14px" }}>
+                      <td data-label="Account" style={{ padding: "12px 14px" }}>
                         <Badge tone={t.is_active ? "success" : "danger"}>
                           {t.is_active ? "Active" : "Suspended"}
                         </Badge>
                       </td>
-                      <td style={{ padding: "12px 14px" }}>
-                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <td data-label="Actions" style={{ padding: "12px 14px" }}>
+                        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
@@ -429,7 +428,7 @@ export default function SuperAdminConsolePage() {
             </table>
           </div>
         ) : tab === "PLANS" ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))", gap: 16 }}>
             {plans.map((p) => (
               <div
                 key={p.id}
@@ -465,7 +464,7 @@ export default function SuperAdminConsolePage() {
           </div>
         ) : tab === "NOTIFICATIONS" ? (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
+            <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                   <th style={{ padding: "10px 14px" }}>Time</th>
@@ -478,11 +477,11 @@ export default function SuperAdminConsolePage() {
               <tbody>
                 {notifications.map((n) => (
                   <tr key={n.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                    <td style={{ padding: "10px 14px" }}>{formatDateTime(n.created_at)}</td>
-                    <td style={{ padding: "10px 14px" }}>{n.event_type}</td>
-                    <td className="mono" style={{ padding: "10px 14px" }}>{n.recipient || "—"}</td>
-                    <td style={{ padding: "10px 14px" }}><Badge tone={n.status === "SENT" ? "success" : "warning"}>{n.status}</Badge></td>
-                    <td style={{ padding: "10px 14px", fontSize: "0.78rem" }}>{n.provider_message_id || n.error_message || "—"}</td>
+                    <td data-label="Time" style={{ padding: "10px 14px" }}>{formatDateTime(n.created_at)}</td>
+                    <td data-label="Event" style={{ padding: "10px 14px" }}>{n.event_type}</td>
+                    <td data-label="Recipient" className="mono" style={{ padding: "10px 14px" }}>{n.recipient || "—"}</td>
+                    <td data-label="Status" style={{ padding: "10px 14px" }}><Badge tone={n.status === "SENT" ? "success" : "warning"}>{n.status}</Badge></td>
+                    <td data-label="Details" style={{ padding: "10px 14px", fontSize: "0.78rem" }}>{n.provider_message_id || n.error_message || "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -490,7 +489,7 @@ export default function SuperAdminConsolePage() {
           </div>
         ) : (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
+            <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.86rem" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                   <th style={{ padding: "10px 14px" }}>Time</th>
@@ -502,10 +501,10 @@ export default function SuperAdminConsolePage() {
               <tbody>
                 {auditLogs.map((a) => (
                   <tr key={a.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                    <td style={{ padding: "10px 14px" }}>{formatDateTime(a.created_at)}</td>
-                    <td style={{ padding: "10px 14px" }}>{a.restaurant_name || "Platform"}</td>
-                    <td style={{ padding: "10px 14px" }}><Badge tone="info">{a.action}</Badge></td>
-                    <td style={{ padding: "10px 14px" }}>{a.actor_email_snapshot || "System"}</td>
+                    <td data-label="Time" style={{ padding: "10px 14px" }}>{formatDateTime(a.created_at)}</td>
+                    <td data-label="Tenant" style={{ padding: "10px 14px" }}>{a.restaurant_name || "Platform"}</td>
+                    <td data-label="Action" style={{ padding: "10px 14px" }}><Badge tone="info">{a.action}</Badge></td>
+                    <td data-label="Actor" style={{ padding: "10px 14px" }}>{a.actor_email_snapshot || "System"}</td>
                   </tr>
                 ))}
               </tbody>

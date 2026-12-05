@@ -1,6 +1,12 @@
+from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.static import serve
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+
+
+def serve_media_file(request, path: str):
+    return serve(request, path, document_root=settings.MEDIA_ROOT)
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
@@ -20,4 +26,5 @@ urlpatterns = [
     path("api/v1/platform/", include("apps.subscriptions.platform_urls")),
     path("api/v1/public/", include("apps.tables.public_urls")),
     path("api/v1/public/", include("apps.orders.public_urls")),
+    re_path(r"^media/(?P<path>.*)$", serve_media_file),
 ]

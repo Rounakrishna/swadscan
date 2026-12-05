@@ -130,7 +130,7 @@ export default function NotificationsPage() {
           />
         ) : (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
+            <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                   <th style={{ padding: "11px 14px" }}>Created</th>
@@ -145,13 +145,13 @@ export default function NotificationsPage() {
               <tbody>
                 {logs.map((row) => (
                   <tr key={row.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                    <td style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "var(--text-muted)" }}>
+                    <td data-label="Created" style={{ padding: "11px 14px", whiteSpace: "nowrap", color: "var(--text-muted)" }}>
                       {formatDateTime(row.created_at)}
                     </td>
-                    <td style={{ padding: "11px 14px" }}>{row.event_type}</td>
-                    <td className="mono" style={{ padding: "11px 14px" }}>{row.order_number || "—"}</td>
-                    <td className="mono" style={{ padding: "11px 14px" }}>{row.recipient || "—"}</td>
-                    <td style={{ padding: "11px 14px" }}>
+                    <td data-label="Event" style={{ padding: "11px 14px" }}>{row.event_type}</td>
+                    <td data-label="Order" className="mono" style={{ padding: "11px 14px" }}>{row.order_number || "—"}</td>
+                    <td data-label="Recipient" className="mono" style={{ padding: "11px 14px" }}>{row.recipient || "—"}</td>
+                    <td data-label="Status" style={{ padding: "11px 14px" }}>
                       <Badge
                         tone={
                           row.status === "SENT" || row.status === "DELIVERED"
@@ -166,12 +166,12 @@ export default function NotificationsPage() {
                         {row.status} ({row.attempt_count})
                       </Badge>
                     </td>
-                    <td style={{ padding: "11px 14px", fontSize: "0.8rem", color: "var(--text-secondary)", maxWidth: 320 }}>
+                    <td data-label="Details" style={{ padding: "11px 14px", fontSize: "0.8rem", color: "var(--text-secondary)", maxWidth: 320 }}>
                       {row.provider_message_id
                         ? `ID: ${row.provider_message_id}`
                         : row.error_message || "Queued"}
                     </td>
-                    <td style={{ padding: "11px 14px" }}>
+                    <td data-label="Action" style={{ padding: "11px 14px" }}>
                       {(row.status === "FAILED" || row.status === "SKIPPED") && (
                         <button
                           type="button"

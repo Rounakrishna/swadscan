@@ -26,7 +26,7 @@ import {
 import { useCart } from "../../contexts/CartContext";
 import { useToast } from "../../contexts/ToastContext";
 import { useOrderSocket } from "../../hooks/useOrderSocket";
-import { ApiError, apiRequest, generateIdempotencyKey } from "../../lib/api";
+import { ApiError, apiRequest, generateIdempotencyKey, resolveMediaUrl } from "../../lib/api";
 import { formatDateTime, formatMoney } from "../../lib/format";
 import type { AddonGroup, AddonOption, MenuItem, Order, OrderStatus, PublicMenuResponse } from "../../types";
 
@@ -69,6 +69,13 @@ export default function CustomerMenuPage() {
 
   const [trackedOrder, setTrackedOrder] = useState<Order | null>(null);
   const [trackingLoading, setTrackingLoading] = useState(false);
+  const [logoError, setLogoError] = useState(false);
+  const [coverError, setCoverError] = useState(false);
+
+  useEffect(() => {
+    setLogoError(false);
+    setCoverError(false);
+  }, [menuData?.restaurant.logo_url, menuData?.restaurant.cover_image_url]);
 
   useEffect(() => {
     if (qrToken) setQrScope(qrToken);
@@ -352,7 +359,7 @@ export default function CustomerMenuPage() {
                 {trackedOrder.cancellation_reason && <p>{trackedOrder.cancellation_reason}</p>}
               </div>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8, marginTop: 22 }}>
+              <div className="order-tracker-steps" style={{ marginTop: 22 }}>
                 {TRACKER_STEPS.map((step, idx) => {
                   const done = activeIdx >= idx;
                   const isCurrent = activeIdx === idx;
@@ -520,53 +527,171 @@ export default function CustomerMenuPage() {
       </header>
 
       {/* Warm Editorial Venue Banner */}
-      <section style={{ maxWidth: 960, margin: "18px auto 0", padding: "0 16px" }}>
-        <div
-          className="animate-in"
-          style={{
-            background: "linear-gradient(135deg, #151515 0%, #222222 100%)",
-            color: "#FFFFFF",
-            borderRadius: 20,
-            padding: "24px 22px",
-            border: "1px solid rgba(255,255,255,0.08)",
-            boxShadow: "var(--shadow-md)",
-            display: "grid",
-            gap: 10,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
-            <span
+      <section className="menu-banner-wrap" style={{ maxWidth: 960, margin: "18px auto 0", padding: "0 16px" }}>
+        {(() => {
+          const coverSrc = !coverError ? resolveMediaUrl(menuData.restaurant.cover_image_url) : "";
+          const logoSrc = !logoError ? resolveMediaUrl(menuData.restaurant.logo_url) : "";
+          const statusLabel = menuData.restaurant.accepting_orders
+            ? "Accepting Orders"
+            : ["EXPIRED", "PAST_DUE", "CANCELLED"].includes(menuData.restaurant.subscription_status || "")
+            ? "Ordering Paused · Plan Ended"
+            : "Paused";
+
+          return (
+            <div
+              className={`animate-in menu-hero-banner${coverSrc ? " has-cover" : ""}`}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "4px 11px",
-                borderRadius: "var(--radius-full)",
-                background: "rgba(245, 166, 35, 0.16)",
-                color: "#F5A623",
-                fontSize: "0.76rem",
-                fontWeight: 700,
+                position: "relative",
+                overflow: "hidden",
+                background: "linear-gradient(135deg, #151515 0%, #222222 100%)",
+                color: "#FFFFFF",
+                borderRadius: 20,
+                padding: "24px 22px",
+                border: "1px solid rgba(255,255,255,0.1)",
+                boxShadow: "var(--shadow-md)",
+                display: "grid",
+                gap: 14,
+                minHeight: coverSrc ? 186 : undefined,
+                alignContent: "space-between",
               }}
             >
-              Table {menuData.table.table_number} · Scan. Order. Enjoy.
-            </span>
-            <Badge tone={menuData.restaurant.accepting_orders ? "success" : "danger"}>
-              {menuData.restaurant.accepting_orders
-                ? "Accepting Orders"
-                : ["EXPIRED", "PAST_DUE", "CANCELLED"].includes(menuData.restaurant.subscription_status || "")
-                ? "Ordering Paused · Plan Ended"
-                : "Paused"}
-            </Badge>
-          </div>
-          <h1 style={{ fontSize: "clamp(1.45rem, 3.2vw, 2.05rem)", color: "#FFFFFF" }}>
-            {menuData.restaurant.name}
-          </h1>
-          {menuData.restaurant.description && (
-            <p style={{ color: "#C7C7CC", fontSize: "0.9rem", maxWidth: 620 }}>
-              {menuData.restaurant.description}
-            </p>
-          )}
-        </div>
+              {coverSrc && (
+                <>
+                  <img
+                    src={coverSrc}
+                    alt=""
+                    aria-hidden="true"
+                    onError={() => setCoverError(true)}
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      objectPosition: "center",
+                      zIndex: 0,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      background:
+                        "linear-gradient(180deg, rgba(15, 15, 16, 0.56) 0%, rgba(15, 15, 16, 0.72) 48%, rgba(15, 15, 16, 0.90) 100%)",
+                      zIndex: 1,
+                      pointerEvents: "none",
+                    }}
+                  />
+                </>
+              )}
+
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 2,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 8,
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "4px 11px",
+                    borderRadius: "var(--radius-full)",
+                    background: "rgba(245, 166, 35, 0.2)",
+                    color: "#F5A623",
+                    border: "1px solid rgba(245, 166, 35, 0.36)",
+                    backdropFilter: "blur(6px)",
+                    fontSize: "0.76rem",
+                    fontWeight: 700,
+                  }}
+                >
+                  Table {menuData.table.table_number} · Scan. Order. Enjoy.
+                </span>
+                <Badge tone={menuData.restaurant.accepting_orders ? "success" : "danger"}>
+                  {statusLabel}
+                </Badge>
+              </div>
+
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 2,
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  flexWrap: "wrap",
+                }}
+              >
+                {logoSrc && (
+                  <div
+                    className="menu-hero-logo"
+                    style={{
+                      width: "clamp(54px, 12vw, 72px)",
+                      height: "clamp(54px, 12vw, 72px)",
+                      borderRadius: 15,
+                      background: "rgba(255, 255, 255, 0.94)",
+                      border: "1px solid rgba(255, 255, 255, 0.25)",
+                      padding: 6,
+                      display: "grid",
+                      placeItems: "center",
+                      boxShadow: "0 6px 18px rgba(0, 0, 0, 0.28)",
+                      flexShrink: 0,
+                      overflow: "hidden",
+                    }}
+                  >
+                    <img
+                      src={logoSrc}
+                      alt={`${menuData.restaurant.name} logo`}
+                      onError={() => setLogoError(true)}
+                      style={{
+                        maxWidth: "100%",
+                        maxHeight: "100%",
+                        width: "auto",
+                        height: "auto",
+                        objectFit: "contain",
+                        display: "block",
+                        borderRadius: 9,
+                      }}
+                    />
+                  </div>
+                )}
+
+                <div style={{ minWidth: 0, flex: "1 1 200px", display: "grid", gap: 6 }}>
+                  <h1
+                    style={{
+                      fontSize: "clamp(1.4rem, 3.4vw, 2.05rem)",
+                      color: "#FFFFFF",
+                      lineHeight: 1.15,
+                      textShadow: coverSrc ? "0 1px 10px rgba(0,0,0,0.45)" : undefined,
+                    }}
+                  >
+                    {menuData.restaurant.name}
+                  </h1>
+                  {menuData.restaurant.description && (
+                    <p
+                      style={{
+                        color: coverSrc ? "rgba(244, 244, 245, 0.92)" : "#C7C7CC",
+                        fontSize: "0.9rem",
+                        maxWidth: 620,
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      {menuData.restaurant.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Frosted Sticky Search, Dietary Segmented Control & Category Rail */}
@@ -665,7 +790,7 @@ export default function CustomerMenuPage() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))",
                   gap: 14,
                 }}
               >
@@ -683,7 +808,7 @@ export default function CustomerMenuPage() {
                     {item.image_url && (
                       <div style={{ height: 148, width: "100%", overflow: "hidden", background: "var(--bg-subtle)" }}>
                         <img
-                          src={item.image_url}
+                          src={resolveMediaUrl(item.image_url)}
                           alt={item.name}
                           style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
                         />
@@ -784,7 +909,7 @@ export default function CustomerMenuPage() {
         >
           <button
             type="button"
-            className="btn btn-primary btn-lg"
+            className="btn btn-primary btn-lg menu-cart-btn"
             onClick={() => setCartOpen(true)}
             style={{
               width: "100%",

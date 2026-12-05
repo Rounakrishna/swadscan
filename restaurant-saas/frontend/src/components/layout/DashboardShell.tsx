@@ -379,7 +379,7 @@ export function DashboardShell({
       {/* Main Workspace */}
       <div className="dashboard-content">
         <header
-          className="no-print glass-bar"
+          className="no-print glass-bar dashboard-topbar"
           style={{
             position: "sticky",
             top: 0,

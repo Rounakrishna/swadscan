@@ -1,3 +1,5 @@
+import os
+import uuid
 from decimal import Decimal
 
 from django.conf import settings
@@ -7,6 +9,21 @@ from django.db.models import Q
 from apps.core.models import TenantScopedModel, TimeStampedModel, UUIDModel
 
 
+def _restaurant_branding_path(instance: "Restaurant", filename: str, kind: str) -> str:
+    ext = os.path.splitext(filename or "")[1].lower()
+    if ext not in {".png", ".jpg", ".jpeg", ".webp"}:
+        ext = ".png"
+    return f"restaurants/{instance.id}/branding/{kind}-{uuid.uuid4().hex[:12]}{ext}"
+
+
+def restaurant_logo_upload_path(instance: "Restaurant", filename: str) -> str:
+    return _restaurant_branding_path(instance, filename, "logo")
+
+
+def restaurant_cover_upload_path(instance: "Restaurant", filename: str) -> str:
+    return _restaurant_branding_path(instance, filename, "banner")
+
+
 class Restaurant(UUIDModel, TimeStampedModel):
     name = models.CharField(max_length=160)
     slug = models.SlugField(max_length=180, unique=True)
@@ -14,6 +31,16 @@ class Restaurant(UUIDModel, TimeStampedModel):
     cuisine_type = models.CharField(max_length=80, blank=True, default="")
     logo_url = models.URLField(max_length=500, blank=True, default="")
     cover_image_url = models.URLField(max_length=500, blank=True, default="")
+    logo_image = models.ImageField(
+        upload_to=restaurant_logo_upload_path,
+        blank=True,
+        null=True,
+    )
+    cover_image = models.ImageField(
+        upload_to=restaurant_cover_upload_path,
+        blank=True,
+        null=True,
+    )
     primary_color = models.CharField(max_length=16, default="#EA580C")
     currency = models.CharField(max_length=8, default="USD")
     currency_symbol = models.CharField(max_length=8, default="$")
@@ -47,6 +74,16 @@ class Restaurant(UUIDModel, TimeStampedModel):
                 name="restaurant_service_charge_range",
             ),
         ]
+
+    def get_logo_url(self) -> str:
+        if self.logo_image and self.logo_image.name:
+            return self.logo_image.url
+        return self.logo_url or ""
+
+    def get_cover_image_url(self) -> str:
+        if self.cover_image and self.cover_image.name:
+            return self.cover_image.url
+        return self.cover_image_url or ""
 
     def __str__(self) -> str:
         return f"{self.name} ({self.slug})"

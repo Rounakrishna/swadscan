@@ -175,7 +175,7 @@ export default function OverviewAnalyticsPage() {
               <select
                 aria-label="Switch branch"
                 className="select"
-                style={{ width: "auto", minWidth: 185, minHeight: 36, padding: "4px 10px", fontSize: "0.84rem" }}
+                style={{ width: "auto", minWidth: 0, maxWidth: "100%", minHeight: 36, padding: "4px 10px", fontSize: "0.84rem" }}
                 value={activeRestaurantId || ""}
                 onChange={(e) => switchRestaurant(e.target.value)}
               >
@@ -215,7 +215,7 @@ export default function OverviewAnalyticsPage() {
         ) : (
           <>
             {/* Top KPI Row */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 14 }}>
               <StatCard
                 label="Today's Revenue"
                 value={formatMoney(todayData?.gross_revenue ?? "0.00", symbol)}
@@ -374,7 +374,7 @@ export default function OverviewAnalyticsPage() {
                       <div
                         style={{
                           display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 100px), 1fr))",
                           gap: 10,
                           paddingTop: 10,
                           borderTop: "1px solid var(--border-color)",
@@ -434,7 +434,7 @@ export default function OverviewAnalyticsPage() {
                         />
                       </div>
 
-                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(128px, 1fr))", gap: 10 }}>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 120px), 1fr))", gap: 10 }}>
                         {tables.slice(0, 12).map((tbl) => {
                           const liveOrder = tableActiveOrderMap.get(tbl.id);
                           const isPaused = !tbl.is_active;

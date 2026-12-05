@@ -90,7 +90,7 @@ export default function StaffPage() {
           />
         ) : (
           <div className="card" style={{ overflowX: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+            <table className="mobile-cards-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid var(--border-color)", textAlign: "left" }}>
                   <th style={{ padding: "12px 16px" }}>Name</th>
@@ -105,12 +105,12 @@ export default function StaffPage() {
                   const lockedOwner = m.role === "OWNER" && !isOwner;
                   return (
                     <tr key={m.id} style={{ borderBottom: "1px solid var(--border-color)" }}>
-                      <td style={{ padding: "12px 16px", fontWeight: 600 }}>{m.full_name}</td>
-                      <td style={{ padding: "12px 16px", color: "var(--text-secondary)" }}>{m.email}</td>
-                      <td style={{ padding: "12px 16px" }}>
+                      <td data-label="Name" style={{ padding: "12px 16px", fontWeight: 600 }}>{m.full_name}</td>
+                      <td data-label="Email" style={{ padding: "12px 16px", color: "var(--text-secondary)" }}>{m.email}</td>
+                      <td data-label="Role" style={{ padding: "12px 16px" }}>
                         <select
                           className="select"
-                          style={{ width: 140 }}
+                          style={{ width: "min(150px, 100%)" }}
                           value={m.role}
                           disabled={lockedOwner}
                           onChange={(e) => updateMember(m, { role: e.target.value as StaffRole })}
@@ -121,12 +121,12 @@ export default function StaffPage() {
                           <option value="WAITER">Waiter</option>
                         </select>
                       </td>
-                      <td style={{ padding: "12px 16px" }}>
+                      <td data-label="Status" style={{ padding: "12px 16px" }}>
                         <Badge tone={m.is_active ? "success" : "danger"}>
                           {m.is_active ? "Active" : "Disabled"}
                         </Badge>
                       </td>
-                      <td style={{ padding: "12px 16px" }}>
+                      <td data-label="Actions" style={{ padding: "12px 16px" }}>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"

@@ -535,6 +535,180 @@ button, input, select, textarea {
   }
 }
 
+/* Responsive Enhancements across Desktop, Tablet, and Mobile */
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.card,
+.dashboard-main > * {
+  min-width: 0;
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search-input-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  max-width: 300px;
+  min-width: 0;
+}
+
+.responsive-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.responsive-group-row {
+  display: grid;
+  grid-template-columns: 1fr 140px;
+  gap: 8px;
+}
+
+.order-tracker-steps {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.admin-header {
+  padding: 12px 24px;
+}
+
+.admin-main {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  gap: 22px;
+}
+
+.auth-page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--bg-page);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 430px;
+  padding: 30px;
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg), var(--inner-highlight);
+}
+
+@media (max-width: 767px) {
+  .dashboard-topbar {
+    padding: 10px 14px !important;
+  }
+  .admin-header {
+    padding: 10px 14px;
+  }
+  .admin-main {
+    padding: 16px 14px;
+    gap: 16px;
+  }
+  .search-input-wrap {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+  .menu-banner-wrap {
+    padding: 0 12px !important;
+    margin-top: 12px !important;
+  }
+  .menu-hero-banner {
+    padding: 18px 16px !important;
+    border-radius: 16px !important;
+  }
+  .menu-hero-banner.has-cover {
+    min-height: 164px !important;
+  }
+  .mobile-cards-table,
+  .mobile-cards-table tbody,
+  .mobile-cards-table tr,
+  .mobile-cards-table td {
+    display: block;
+    width: 100%;
+  }
+  .mobile-cards-table thead {
+    display: none;
+  }
+  .mobile-cards-table tbody {
+    display: grid;
+    gap: 10px;
+    padding: 10px;
+  }
+  .mobile-cards-table tr {
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    padding: 12px 14px;
+    display: grid;
+    gap: 8px;
+  }
+  .mobile-cards-table td {
+    padding: 0 !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    text-align: right;
+    white-space: normal !important;
+    max-width: none !important;
+    word-break: break-word;
+  }
+  .mobile-cards-table td::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    text-align: left;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+}
+
+@media (max-width: 639px) {
+  .responsive-2col,
+  .responsive-group-row {
+    grid-template-columns: 1fr;
+  }
+  .order-tracker-steps {
+    gap: 4px;
+  }
+  .order-tracker-steps span {
+    font-size: 0.65rem !important;
+  }
+  .auth-page-shell {
+    padding: 14px;
+  }
+  .auth-card {
+    padding: 22px 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .menu-cart-btn {
+    padding: 12px 14px !important;
+    font-size: 0.84rem !important;
+    gap: 6px !important;
+  }
+}
+
 /* Print styles for QR tent cards */
 @media print {
   .no-print {

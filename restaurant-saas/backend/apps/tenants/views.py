@@ -1,6 +1,7 @@
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiTypes, extend_schema
 from rest_framework import status, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -17,6 +18,7 @@ from .serializers import (
     RestaurantSettingsSerializer,
     StaffMembershipSerializer,
 )
+from .services import update_restaurant_branding
 
 
 class RestaurantSettingsView(APIView):
@@ -49,6 +51,87 @@ class RestaurantSettingsView(APIView):
         data = serializer.data
         data["current_role"] = membership.role
         return Response(data)
+
+
+class RestaurantBrandingView(APIView):
+    """Upload, replace, or remove persisted restaurant logo and banner assets."""
+
+    permission_classes = [IsAuthenticated, IsRestaurantManager]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+    @extend_schema(request=OpenApiTypes.OBJECT, responses={200: RestaurantSettingsSerializer})
+    def post(self, request):
+        tenant, membership = resolve_tenant_context(request)
+
+        logo_file = request.FILES.get("logo")
+        banner_file = request.FILES.get("banner") or request.FILES.get("cover")
+
+        # Also support generic single-file upload via kind + file fields
+        single_kind = (request.data.get("kind") or "").strip().lower()
+        single_file = request.FILES.get("file")
+        if single_file is not None:
+            if single_kind == "logo":
+                logo_file = logo_file or single_file
+            elif single_kind in {"banner", "cover"}:
+                banner_file = banner_file or single_file
+            else:
+                raise ValidationError({"kind": "Invalid branding kind. Expected 'logo' or 'banner'."})
+
+        def _is_truthy(val) -> bool:
+            return str(val).strip().lower() in {"1", "true", "yes"}
+
+        clear_logo = _is_truthy(request.data.get("clear_logo", False))
+        clear_banner = _is_truthy(request.data.get("clear_banner", False))
+
+        if logo_file is None and banner_file is None and not clear_logo and not clear_banner:
+            raise ValidationError(
+                {"detail": "Please attach a logo or banner image file (PNG, JPG, JPEG, WebP)."}
+            )
+
+        changed = update_restaurant_branding(
+            tenant,
+            logo_file=logo_file,
+            banner_file=banner_file,
+            clear_logo=clear_logo,
+            clear_banner=clear_banner,
+        )
+        record_audit_log(
+            restaurant=tenant,
+            actor=request.user,
+            action="restaurant.branding_updated",
+            resource_type="Restaurant",
+            resource_id=tenant.id,
+            metadata={"updated_assets": changed},
+            request=request,
+        )
+        data = RestaurantSettingsSerializer(tenant).data
+        data["current_role"] = membership.role
+        return Response(data, status=status.HTTP_200_OK)
+
+    @extend_schema(responses={200: RestaurantSettingsSerializer})
+    def delete(self, request):
+        tenant, membership = resolve_tenant_context(request)
+        kind = (request.query_params.get("kind") or request.data.get("kind") or "").strip().lower()
+        if kind not in {"logo", "banner", "cover", "all"}:
+            raise ValidationError({"kind": "Specify kind as 'logo', 'banner', or 'all'."})
+
+        changed = update_restaurant_branding(
+            tenant,
+            clear_logo=kind in {"logo", "all"},
+            clear_banner=kind in {"banner", "cover", "all"},
+        )
+        record_audit_log(
+            restaurant=tenant,
+            actor=request.user,
+            action="restaurant.branding_removed",
+            resource_type="Restaurant",
+            resource_id=tenant.id,
+            metadata={"removed_assets": changed},
+            request=request,
+        )
+        data = RestaurantSettingsSerializer(tenant).data
+        data["current_role"] = membership.role
+        return Response(data, status=status.HTTP_200_OK)
 
 
 class StaffMembershipViewSet(TenantScopedViewSetMixin, viewsets.ModelViewSet):

@@ -319,7 +319,7 @@ export default function MenuManagerPage() {
             description="Create a category and add dishes with optional add-on customization groups."
           />
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 270px), 1fr))", gap: 14 }}>
             {visibleItems.map((item) => (
               <div key={item.id} className="card" style={{ padding: 16, display: "grid", gap: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
@@ -445,7 +445,7 @@ export default function MenuManagerPage() {
               onChange={(e) => setItemImageUrl(e.target.value)}
             />
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div className="responsive-2col">
             <div>
               <label className="field-label" htmlFor="item-price">Price ({symbol})</label>
               <input id="item-price" type="number" step="0.01" min="0" className="input mono" required value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} />
@@ -488,7 +488,7 @@ export default function MenuManagerPage() {
           <div style={{ display: "grid", gap: 18 }}>
             <form onSubmit={createAddonGroup} style={{ display: "grid", gap: 10, padding: 14, background: "var(--bg-subtle)", borderRadius: 10 }}>
               <strong>Add Customization Group</strong>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 140px", gap: 8 }}>
+              <div className="responsive-group-row">
                 <input
                   className="input"
                   placeholder="Group name (e.g. Size, Toppings)"
@@ -548,9 +548,10 @@ export default function MenuManagerPage() {
                       </div>
                     ))}
                   </div>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                     <input
                       className="input"
+                      style={{ flex: "1 1 150px", minWidth: 0 }}
                       placeholder="Option name"
                       value={draft.name}
                       onChange={(e) =>
@@ -562,7 +563,7 @@ export default function MenuManagerPage() {
                       step="0.01"
                       min="0"
                       className="input mono"
-                      style={{ width: 110 }}
+                      style={{ flex: "0 1 100px", width: 100 }}
                       value={draft.price}
                       onChange={(e) =>
                         setOptionInputs((prev) => ({ ...prev, [grp.id]: { ...draft, price: e.target.value } }))

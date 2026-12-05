@@ -124,7 +124,7 @@ export default function TablesQrPage() {
             description="Add tables to automatically generate unique QR ordering links for each seat."
           />
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: 14 }}>
             {tables.map((table) => (
               <div key={table.id} className="card" style={{ padding: 18, display: "grid", gap: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -252,10 +252,10 @@ export default function TablesQrPage() {
                   <img
                     src={qrSvgDataUrl}
                     alt={`QR code for table ${qrModalTable.table_number}`}
-                    style={{ width: 204, height: 204, display: "block" }}
+                    style={{ width: "min(204px, 60vw)", aspectRatio: "1 / 1", height: "auto", display: "block" }}
                   />
                 ) : (
-                  <div className="skeleton" style={{ width: 204, height: 204 }} />
+                  <div className="skeleton" style={{ width: "min(204px, 60vw)", aspectRatio: "1 / 1" }} />
                 )}
               </div>
               <div className="num" style={{ fontSize: "0.78rem", fontWeight: 600, color: "#9E6200", letterSpacing: "0.02em" }}>

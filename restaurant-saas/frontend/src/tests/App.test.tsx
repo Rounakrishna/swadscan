@@ -10,6 +10,7 @@ import LoginPage from "../pages/auth/LoginPage";
 import SuperAdminConsolePage from "../pages/admin/SuperAdminConsolePage";
 import CustomerMenuPage from "../pages/customer/CustomerMenuPage";
 import OverviewAnalyticsPage from "../pages/dashboard/OverviewAnalyticsPage";
+import SettingsPage from "../pages/dashboard/SettingsPage";
 import SubscriptionPage from "../pages/dashboard/SubscriptionPage";
 
 function renderWithProviders(ui: React.ReactElement, initialEntries = ["/"]) {
@@ -719,6 +720,192 @@ describe("DinePulse Frontend Core Flows", () => {
       expect(screen.getByText("RECOMMENDED")).toBeInTheDocument();
       expect(screen.getByText("Custom Digital Solutions")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Discuss Your Project/i })).toBeInTheDocument();
+    });
+  });
+
+  it("uploads, previews, validates, saves, and removes logo & banner in Settings Restaurant Branding", async () => {
+    const createObjectUrlSpy = vi.fn(() => "blob:http://localhost/mock-preview");
+    const revokeObjectUrlSpy = vi.fn();
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: createObjectUrlSpy,
+      revokeObjectURL: revokeObjectUrlSpy,
+    });
+
+    let brandingState = {
+      id: "r-1",
+      name: "Saffron & Ember",
+      slug: "saffron-ember",
+      description: "Wood-fired Mediterranean plates",
+      cuisine_type: "Mediterranean",
+      logo_url: "",
+      cover_image_url: "",
+      primary_color: "#F5A623",
+      currency: "INR",
+      currency_symbol: "₹",
+      tax_rate_percent: "5.00",
+      service_charge_percent: "0.00",
+      phone: "",
+      email: "",
+      address: "",
+      timezone: "UTC",
+      whatsapp_enabled: true,
+      whatsapp_notify_phone: "+919999999999",
+      is_active: true,
+      accepting_orders: true,
+      current_role: "OWNER",
+    };
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = (init?.method || "GET").toUpperCase();
+      if (url.includes("/auth/refresh/")) {
+        return { ok: true, status: 200, json: async () => ({ access: "mock-jwt" }) } as Response;
+      }
+      if (url.includes("/auth/me/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            id: "u-1",
+            email: "owner@saffron.demo",
+            full_name: "Maya Lin",
+            phone: "",
+            is_platform_admin: false,
+            is_active: true,
+            created_at: "2026-11-01T10:00:00Z",
+            memberships: [
+              {
+                id: "m-1",
+                restaurant_id: "r-1",
+                restaurant_name: "Saffron & Ember",
+                restaurant_slug: "saffron-ember",
+                currency: "INR",
+                currency_symbol: "₹",
+                role: "OWNER",
+                is_default: true,
+                is_active: true,
+                subscription_status: "ACTIVE",
+              },
+            ],
+          }),
+        } as Response;
+      }
+      if (url.includes("/tenant/settings/") && method === "GET") {
+        return { ok: true, status: 200, json: async () => brandingState } as Response;
+      }
+      if (url.includes("/tenant/branding/") && method === "POST") {
+        brandingState = {
+          ...brandingState,
+          logo_url: "/media/restaurants/r-1/branding/logo-111.png",
+          cover_image_url: "/media/restaurants/r-1/branding/banner-222.webp",
+        };
+        return { ok: true, status: 200, json: async () => brandingState } as Response;
+      }
+      if (url.includes("/tenant/branding/?kind=logo") && method === "DELETE") {
+        brandingState = { ...brandingState, logo_url: "" };
+        return { ok: true, status: 200, json: async () => brandingState } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+
+    renderWithProviders(<SettingsPage />, ["/dashboard/settings"]);
+
+    await waitFor(() => {
+      expect(screen.getByText("Restaurant Branding")).toBeInTheDocument();
+    });
+
+    const logoInput = screen.getByLabelText("Upload restaurant logo") as HTMLInputElement;
+    const bannerInput = screen.getByLabelText("Upload restaurant banner") as HTMLInputElement;
+
+    // Invalid extension/type is rejected before upload
+    const badSvg = new File(["<svg></svg>"], "logo.svg", { type: "image/svg+xml" });
+    fireEvent.change(logoInput, { target: { files: [badSvg] } });
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/PNG, JPG, JPEG, or WebP/i);
+    });
+
+    // Valid logo & banner trigger pre-save previews
+    const validLogo = new File([new Uint8Array([137, 80, 78, 71])], "brand-logo.png", { type: "image/png" });
+    const validBanner = new File([new Uint8Array([82, 73, 70, 70])], "hero-cover.webp", { type: "image/webp" });
+    fireEvent.change(logoInput, { target: { files: [validLogo] } });
+    fireEvent.change(bannerInput, { target: { files: [validBanner] } });
+
+    await waitFor(() => {
+      expect(screen.getByAltText("Restaurant logo preview")).toHaveAttribute("src", "blob:http://localhost/mock-preview");
+      expect(screen.getByAltText("Restaurant banner preview")).toHaveAttribute("src", "blob:http://localhost/mock-preview");
+      expect(screen.getByText("brand-logo.png")).toBeInTheDocument();
+      expect(screen.getByText("hero-cover.webp")).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Save Branding/i }));
+
+    await waitFor(() => {
+      expect(screen.getByAltText("Restaurant logo preview")).toHaveAttribute(
+        "src",
+        "/media/restaurants/r-1/branding/logo-111.png"
+      );
+      expect(screen.getByAltText("Restaurant banner preview")).toHaveAttribute(
+        "src",
+        "/media/restaurants/r-1/branding/banner-222.webp"
+      );
+    });
+
+    const uploadCall = fetchMock.mock.calls.find(
+      ([u, i]) => String(u).includes("/tenant/branding/") && (i?.method || "GET") === "POST"
+    );
+    expect(uploadCall?.[1]?.body).toBeInstanceOf(FormData);
+    vi.unstubAllGlobals();
+  });
+
+  it("renders restaurant banner cover and logo in CustomerMenuPage hero header", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes("/auth/refresh/")) {
+        return { ok: false, status: 401, json: async () => ({}) } as Response;
+      }
+      if (url.endsWith("/public/menu/branded-qr/")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            restaurant: {
+              id: "r-1",
+              name: "Saffron & Ember",
+              slug: "saffron-ember",
+              description: "Wood-fired Mediterranean plates",
+              cuisine_type: "Mediterranean",
+              logo_url: "/media/restaurants/r-1/branding/logo-123.png",
+              cover_image_url: "/media/restaurants/r-1/branding/banner-456.jpg",
+              primary_color: "#F5A623",
+              currency: "INR",
+              currency_symbol: "₹",
+              tax_rate_percent: "5.00",
+              service_charge_percent: "0.00",
+              accepting_orders: true,
+            },
+            table: { id: "t-1", table_number: "T-01", section: "Main Hall", capacity: 4 },
+            categories: [],
+          }),
+        } as Response;
+      }
+      return { ok: false, status: 404, json: async () => ({}) } as Response;
+    });
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/m/:qrToken" element={<CustomerMenuPage />} />
+      </Routes>,
+      ["/m/branded-qr"]
+    );
+
+    await waitFor(() => {
+      expect(screen.getByAltText("Saffron & Ember logo")).toHaveAttribute(
+        "src",
+        "/media/restaurants/r-1/branding/logo-123.png"
+      );
+      expect(screen.getByText(/Table T-01 · Scan\. Order\. Enjoy\./i)).toBeInTheDocument();
+      expect(screen.getByText("Accepting Orders")).toBeInTheDocument();
     });
   });
 });

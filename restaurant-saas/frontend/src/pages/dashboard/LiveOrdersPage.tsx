@@ -120,15 +120,15 @@ export default function LiveOrdersPage() {
     >
       <div style={{ display: "grid", gap: 18 }}>
         {/* Filter bar */}
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+        <div className="toolbar-row">
           <SegmentedControl
             options={STATUS_TABS}
             value={statusFilter}
             onChange={setStatusFilter}
           />
 
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <div style={{ position: "relative", width: 220 }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flex: "1 1 240px", justifyContent: "flex-end", flexWrap: "wrap", minWidth: 0 }}>
+            <div className="search-input-wrap">
               <Search
                 size={15}
                 style={{
@@ -163,7 +163,7 @@ export default function LiveOrdersPage() {
             description="New QR table orders will appear here automatically as guests place them."
           />
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 16 }}>
             {orders.map((order) => (
               <div
                 key={order.id}

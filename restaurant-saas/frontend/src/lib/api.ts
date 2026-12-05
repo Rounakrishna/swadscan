@@ -169,3 +169,27 @@ export function generateIdempotencyKey(): string {
   }
   return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
+
+export function resolveMediaUrl(url?: string | null): string {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    return trimmed;
+  }
+  if (
+    trimmed.startsWith("/") &&
+    (API_BASE_URL.startsWith("http://") || API_BASE_URL.startsWith("https://"))
+  ) {
+    try {
+      return `${new URL(API_BASE_URL).origin}${trimmed}`;
+    } catch {
+      return trimmed;
+    }
+  }
+  return trimmed;
+}

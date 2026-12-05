@@ -44,15 +44,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        padding: 20,
-        background: "var(--bg-page)",
-      }}
-    >
+    <div className="auth-page-shell">
       <div
         style={{
           display: "flex",
@@ -70,16 +62,7 @@ export default function LoginPage() {
       </div>
 
       <div style={{ flex: 1, display: "grid", placeItems: "center", padding: "24px 0" }}>
-        <div
-          className="card animate-in"
-          style={{
-            width: "100%",
-            maxWidth: 430,
-            padding: 30,
-            borderRadius: 18,
-            boxShadow: "var(--shadow-lg), var(--inner-highlight)",
-          }}
-        >
+        <div className="card animate-in auth-card">
           <div style={{ marginBottom: 22, display: "grid", gap: 12 }}>
             <SwadScanLogo size="md" showTagline />
             <div>

@@ -36,6 +36,12 @@ class RestaurantSettingsSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "slug", "is_active", "created_at", "updated_at"]
 
+    def to_representation(self, instance: Restaurant):
+        data = super().to_representation(instance)
+        data["logo_url"] = instance.get_logo_url()
+        data["cover_image_url"] = instance.get_cover_image_url()
+        return data
+
 
 class StaffMembershipSerializer(TenantScopedSerializerMixin, serializers.ModelSerializer):
     email = serializers.EmailField(source="user.email", read_only=True)
